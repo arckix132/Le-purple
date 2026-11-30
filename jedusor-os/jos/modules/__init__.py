@@ -14,6 +14,7 @@ est branché automatiquement. Contrat :
         "today": fn() -> list[dict],     # cartes de l'accueil, optionnel
         "search": fn(q) -> list[dict],   # palette ⌘K : {"title","subtitle","url"}, optionnel
         "startup": fn() -> None,         # au démarrage (planificateur...), optionnel
+        "capture": {"youtube": fn(payload) -> {"ok", "message", "url"}},  # extension Chrome, optionnel
     }
 """
 from __future__ import annotations

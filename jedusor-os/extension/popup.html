@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<style>
+  :root { --bg: #F6F5F2; --card: #fff; --text: #17171A; --muted: #74726C; --line: #E2E0D9; --accent: #FF5A1F; --good: #1E8E4E; --bad: #D02F35; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0E0E0F; --card: #161618; --text: #EDEDEA; --muted: #8F8E89; --line: #2A2A2F; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 340px; background: var(--bg); color: var(--text); font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; gap: 9px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .mark { width: 22px; height: 22px; border-radius: 6px; background: #17171A; color: var(--accent); display: grid; place-items: center; font-weight: 800; }
+  header b { flex: 1; font-size: 14px; }
+  .status { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+  .status i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .status.on i { background: var(--good); } .status.off i { background: var(--bad); }
+  main { padding: 14px 16px; display: grid; gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .card h2 { margin: 0 0 4px; font-size: 13px; }
+  .card p { margin: 0; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  button { width: 100%; height: 34px; margin-top: 10px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: 600 13px inherit; font-family: inherit; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  .msg { font-size: 12px; margin-top: 8px; }
+  .msg.bad { color: var(--bad); } .msg.good { color: var(--good); }
+  h3 { margin: 4px 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  li { display: flex; gap: 8px; font-size: 12px; }
+  li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li small { color: var(--muted); }
+  footer { display: flex; align-items: center; gap: 8px; padding: 10px 16px 14px; color: var(--muted); font-size: 12px; }
+  footer input { width: 70px; height: 26px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--text); padding: 0 6px; font: inherit; }
+  footer a { margin-left: auto; color: var(--accent); }
+</style></head>
+<body>
+<header><div class="mark">J</div><b>Jédusor Clipper</b><span class="status" id="status"><i></i><span>…</span></span></header>
+<main>
+  <section class="card" id="page">
+    <h2 id="page-title">Rien à capturer ici</h2>
+    <p id="page-sub">Ouvre une vidéo YouTube, un profil Instagram ou TikTok.</p>
+    <button id="go" disabled>Envoyer</button>
+    <div class="msg" id="msg"></div>
+  </section>
+  <h3>Derniers envois</h3>
+  <ul id="history"><li><small>Aucun pour l'instant</small></li></ul>
+</main>
+<footer>Port <input id="port" type="number" min="1" max="65535" placeholder="7777"><a href="#" id="open">Ouvrir Jédusor OS</a></footer>
+<script src="popup.js"></script>
+</body></html>

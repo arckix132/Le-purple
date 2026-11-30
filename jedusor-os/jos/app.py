@@ -33,6 +33,17 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Jédusor OS", version=__version__, lifespan=lifespan)
+
+# L'extension Chrome appelle l'API locale depuis youtube.com / instagram.com : on n'autorise
+# que les origines d'extension et localhost, jamais un site web quelconque.
+from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origin_regex=r"^(chrome-extension://[a-p]{32}|http://(127\.0\.0\.1|localhost)(:\d+)?)$",
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 for meta in MODULES:
@@ -82,6 +93,34 @@ def search(q: str = ""):
         results = [{"title": m["name"], "subtitle": m.get("group", ""), "url": f"/{m['slug']}", "module": "Aller à"}
                    for m in MODULES]
     return results[:40]
+
+
+@app.post("/api/capture")
+async def capture(request: Request):
+    """Point d'entrée unique de l'extension Chrome « Jédusor Clipper ».
+
+    Corps : {"kind": "youtube" | "instagram" | "tiktok" | "text", "url": ..., "title": ..., "handle": ..., "text": ...}
+    Chaque module peut déclarer MODULE["capture"] = {"youtube": fn(payload) -> dict, ...}.
+    """
+    payload = await request.json()
+    kind = str(payload.get("kind") or "")
+    handlers = [(m, m["capture"][kind]) for m in MODULES
+                if isinstance(m.get("capture"), dict) and callable(m["capture"].get(kind))]
+    if not handlers:
+        return JSONResponse({"detail": f"Aucun module ne sait traiter « {kind} »."}, status_code=422)
+    results = []
+    for meta, fn in handlers:
+        try:
+            results.append({"module": meta["name"], **(fn(payload) or {})})
+        except Exception as exc:  # un module en échec ne bloque pas les autres
+            log.exception("Capture %s par %s en échec", kind, meta["slug"])
+            results.append({"module": meta["name"], "ok": False, "message": str(exc)})
+    return {"ok": any(r.get("ok", True) for r in results), "results": results}
+
+
+@app.get("/api/capture/kinds")
+def capture_kinds():
+    return sorted({k for m in MODULES if isinstance(m.get("capture"), dict) for k in m["capture"]})
 
 
 @app.get("/api/health")

@@ -25,3 +25,17 @@ def test_filters():
     assert compact(12500) == "12,5 k"
     assert date_fr("2026-11-30") == "30 nov. 2026"
     assert duration(125) == "2:05"
+
+
+def test_capture_unknown_kind(client):
+    r = client.post("/api/capture", json={"kind": "inconnu"})
+    assert r.status_code == 422
+    assert isinstance(client.get("/api/capture/kinds").json(), list)
+
+
+def test_cors_only_for_extensions(client):
+    ok = client.options("/api/capture", headers={"Origin": "chrome-extension://abcdefghijklmnopabcdefghijklmnop",
+                                                  "Access-Control-Request-Method": "POST"})
+    assert ok.headers.get("access-control-allow-origin", "").startswith("chrome-extension://")
+    bad = client.options("/api/capture", headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"})
+    assert "access-control-allow-origin" not in bad.headers
