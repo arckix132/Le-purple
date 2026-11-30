@@ -13,7 +13,7 @@ from jos import config, ui
 from . import emails, export, facturx, service, urssaf
 from . import settings as st
 from .mentions import build_view
-from .money import euros_str, fmt_eur
+from .money import euros_str
 
 router = APIRouter()
 API = "/api/factures"
@@ -75,7 +75,7 @@ def _editor(request: Request, d: dict[str, Any]):
     s = st.load()
     return _page(request, "editor.html", f"{d['type_label']} {d.get('number') or ''}".strip(), "documents", doc=d,
                  data={"doc": _json_doc(d), "clients": service.list_clients(), "catalog": service.list_catalog(True),
-                       "regime": s["vat_regime"], "natures": st.NATURES, "vat_rates": st.VAT_RATES,
+                       "regime": s["vat_regime"], "natures": st.NATURES, "natures_short": st.NATURES_SHORT, "vat_rates": st.VAT_RATES,
                        "units": st.UNITS, "default_nature": s["default_nature"],
                        "payment_days": s["payment_days"], "quote_validity_days": s["quote_validity_days"]})
 
@@ -422,6 +422,3 @@ def api_overview():
 def shortcut_new():
     return RedirectResponse("/factures/doc/nouveau?type=facture")
 
-
-def _unused() -> None:  # garde fmt_eur importé pour les gabarits éventuels
-    fmt_eur(0)

@@ -27,7 +27,7 @@ def analyze(text: str, bpm: float | None = None) -> dict:
     raw_lines = (text or "").split("\n")
     lines = []
     sections = []
-    current = {"title": None, "line": 0, "bars": 0, "syllables": 0}
+    current = {"title": None, "index": 0, "line": 0, "bars": 0, "syllables": 0}
     section_idx = 0
     for i, line in enumerate(raw_lines):
         title = section_title(line)
@@ -35,7 +35,7 @@ def analyze(text: str, bpm: float | None = None) -> dict:
             if current["bars"] or current["title"]:
                 sections.append(current)
             section_idx += 1
-            current = {"title": title, "line": i, "bars": 0, "syllables": 0}
+            current = {"title": title, "index": section_idx, "line": i, "bars": 0, "syllables": 0}
             lines.append({"i": i, "kind": "section", "title": title, "syllables": 0, "section": section_idx})
             continue
         if not line.strip():

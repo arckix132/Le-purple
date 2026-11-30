@@ -30,7 +30,7 @@ function editor() {
   const pick = $("#catalog-pick");
   pick.innerHTML += DATA.catalog.map(c => html`<option value="${c.id}">${c.name}${c.unit_price_cents ? " — " + eur(c.unit_price_cents / 100) : ""}</option>`).join("");
 
-  const natureOpts = sel => Object.entries(DATA.natures).map(([k, l]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${OS.esc(l)}</option>`).join("");
+  const natureOpts = sel => Object.entries(DATA.natures_short).map(([k, l]) => `<option value="${k}" title="${OS.esc(DATA.natures[k])}" ${k === sel ? "selected" : ""}>${OS.esc(l)}</option>`).join("");
   const vatOpts = sel => DATA.vat_rates.map(r => `<option value="${r}" ${r === String(sel) ? "selected" : ""}>${frNum(r)} %</option>`).join("");
 
   function rowHtml(ln = {}) {
