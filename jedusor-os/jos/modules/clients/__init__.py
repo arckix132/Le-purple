@@ -57,6 +57,14 @@ def startup() -> None:
     seed.seed_initial()
 
 
+def capture_instagram(payload: dict[str, Any]) -> dict[str, Any]:
+    return service.capture("instagram", payload)
+
+
+def capture_tiktok(payload: dict[str, Any]) -> dict[str, Any]:
+    return service.capture("tiktok", payload)
+
+
 MODULE = {
     "slug": "clients",
     "name": "Clients",
@@ -68,4 +76,5 @@ MODULE = {
     "today": today_cards,
     "search": search,
     "startup": startup,
+    "capture": {"instagram": capture_instagram, "tiktok": capture_tiktok},
 }

@@ -662,3 +662,34 @@ def seed_enabled() -> bool:
     if env is not None:
         return env.strip().lower() not in ("0", "false", "non", "no", "off")
     return bool(config.get_setting(SLUG, "seed", True))
+
+
+# ---------------------------------------------------------------- Capture (extension Chrome)
+
+def capture(platform: str, payload: dict[str, Any] | None) -> dict[str, Any]:
+    """Crée un prospect « Repéré » depuis l'extension Chrome ({url, handle, followers, title}).
+    Si le handle existe déjà, ne crée rien et renvoie la fiche existante."""
+    payload = payload or {}
+    url = str(payload.get("url") or "").strip()
+    handle = normalize_handle(payload.get("handle") or url)
+    if not handle:
+        return {"ok": False, "message": "Impossible de trouver le handle du profil.", "url": "/clients"}
+    existing = db.row("SELECT id, name, stage FROM clients_contacts WHERE lower(handle)=lower(?)", (handle,))
+    if existing:
+        return {"ok": True, "existing": True, "id": existing["id"], "url": f"/clients/{existing['id']}",
+                "message": f"{handle} est déjà dans le pipeline ({STAGE_LABELS.get(existing['stage'], existing['stage'])})."}
+    try:
+        followers = max(0, int(float(str(payload.get("followers") or 0).replace(" ", "").replace(",", "."))))
+    except ValueError:
+        followers = 0
+    title = str(payload.get("title") or "").strip()
+    name = title.split("(")[0].split("•")[0].split("|")[0].strip() or handle.lstrip("@")
+    label = "Instagram" if platform == "instagram" else "TikTok" if platform == "tiktok" else "Autre"
+    cid = create_contact({
+        "name": name[:80], "handle": handle, "platform": label, "followers": followers,
+        "source": "DM" if label == "Instagram" else "TikTok",
+        "notes": f"Capturé depuis {label}" + (f" : {url}" if url else "."),
+        "next_action": "Préparer le premier DM", "next_action_date": date.today().isoformat(),
+    })
+    return {"ok": True, "existing": False, "id": cid, "url": f"/clients/{cid}",
+            "message": f"{handle} ajouté au pipeline (Repéré)."}
