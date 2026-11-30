@@ -36,6 +36,7 @@
 .carnet-card-tags { gap: 4px; }
 .carnet-seed-note { margin-top: 18px; }
 .carnet-drop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(3px); }
+.carnet-drop[hidden] { display: none; }
 .carnet-drop > div { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 56px; border: 2px dashed var(--accent); border-radius: 16px; background: var(--surface); text-align: center; max-width: 440px; }
 .carnet-drop span { color: var(--muted); font-size: 13px; }
 
@@ -103,8 +104,9 @@
 .ed-overlay mark.c7, .ed-legend .c7 { --rh-bg: var(--rh-7); --rh-st: var(--rh-7s); }
 
 .ed-panel { display: flex; flex-direction: column; min-height: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 4px 14px 14px; overflow-y: auto; }
-.ed-tabs { position: sticky; top: -4px; background: var(--surface); z-index: 1; margin-bottom: 12px; }
+.ed-tabs { position: sticky; top: -4px; background: var(--surface); z-index: 1; margin-bottom: 12px; flex: none; }
 .ed-pane { display: flex; flex-direction: column; gap: 10px; }
+.ed-pane[hidden] { display: none; }
 .ed-syl { align-self: flex-start; }
 .ed-rhymes h4 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 12px 0 6px; display: flex; gap: 6px; }
 .ed-rhymes h4 span { color: var(--faint); font-weight: 500; }

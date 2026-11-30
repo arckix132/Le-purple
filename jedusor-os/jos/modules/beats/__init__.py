@@ -12,6 +12,17 @@ def _startup() -> None:
     worker.start()
 
 
+def _capture_youtube(payload: dict) -> dict:
+    """Extension Chrome : met la vidéo en file de téléchargement + analyse."""
+    from . import worker
+    url = str(payload.get("url") or "").strip()
+    if "youtube.com/" not in url and "youtu.be/" not in url:
+        return {"ok": False, "message": "Ce n'est pas une vidéo YouTube."}
+    job_id = worker.enqueue_download(url, title=payload.get("title") or None)
+    return {"ok": True, "message": "Prod envoyée au Beat Digger : téléchargement et analyse en cours.",
+            "url": "/beats?tab=telechargements", "job_id": job_id}
+
+
 MODULE = {
     "slug": "beats",
     "name": "Beat Digger",
@@ -23,4 +34,5 @@ MODULE = {
     "today": _today,
     "search": _search,
     "startup": _startup,
+    "capture": {"youtube": _capture_youtube},
 }

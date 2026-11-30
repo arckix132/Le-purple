@@ -233,3 +233,10 @@ def test_settings(clean):
 
 def test_dig_endpoint_requires_source(clean):
     assert clean.post("/api/beats/dig").status_code == 400
+
+
+def test_capture_youtube_queues_download(client):
+    r = client.post("/api/capture", json={"kind": "youtube", "url": "https://www.youtube.com/watch?v=abc123XYZ00", "title": "Test type beat"})
+    assert r.status_code == 200 and r.json()["ok"], r.text
+    bad = client.post("/api/capture", json={"kind": "youtube", "url": "https://example.com"})
+    assert bad.json()["ok"] is False
