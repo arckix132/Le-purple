@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Clients{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/factures/factures.css">{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/factures">Factures</a></div>{% endblock %}
+{% block heading %}Clients{% endblock %}
+{% block actions %}<button class="btn primary" type="button" id="btn-new-client">{{ icon('plus', 16) }} Nouveau client</button>{% endblock %}
+{% block content %}
+{% include "factures/_tabs.html" %}
+<div id="fac" data-page="clients" data-open-id="{{ open_id or '' }}"></div>
+<script type="application/json" id="fac-data">{{ {"clients": clients} | tojson }}</script>
+{% if not clients and not q %}
+<div class="card"><div class="empty">{{ icon('users', 30) }}<h3>Aucun client</h3><p>Particuliers ou professionnels : leurs coordonnées sont reprises sur les devis et factures (et figées à la validation).</p><button class="btn primary" type="button" data-new-client>Ajouter un client</button></div></div>
+{% else %}
+<div class="card flush">
+  <div class="row between" style="padding:12px 14px"><span class="muted small">{{ clients | length }} client(s)</span>
+    <form class="searchbox" method="get">{{ icon('search', 15) }}<input class="input sm" name="q" value="{{ q }}" placeholder="Nom, e-mail, SIREN…"></form></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th data-sort="text">Nom</th><th>Type</th><th>E-mail</th><th>Ville</th><th class="num" data-sort="num">Facturé</th><th class="num">Docs</th><th class="actions"></th></tr></thead>
+    <tbody>
+    {% for c in clients %}
+    <tr class="clickable" data-client="{{ c.id }}">
+      <td><b>{{ c.name }}</b>{% if c.contact %}<div class="muted small">{{ c.contact }}</div>{% endif %}</td>
+      <td>{% if c.kind == 'pro' %}<span class="badge info">Pro</span>{% else %}<span class="badge">Particulier</span>{% endif %}</td>
+      <td class="muted">{{ c.email }}</td><td class="muted">{{ c.city }}</td>
+      <td class="num">{{ (c.invoiced_cents / 100) | eur }}</td><td class="num">{{ c.doc_count }}</td>
+      <td class="actions"><a class="btn sm" href="/factures/doc/nouveau?type=facture&client_id={{ c.id }}" onclick="event.stopPropagation()">Facturer</a></td>
+    </tr>
+    {% else %}<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">Aucun client ne correspond.</td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+{% endif %}
+{% include "factures/_client_dialog.html" %}
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/factures/factures.js"></script>{% endblock %}

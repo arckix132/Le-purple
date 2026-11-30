@@ -1,0 +1,91 @@
+{% extends "social/_base.html" %}
+{% from "social/_macros.html" import acc as accm, delta, pct, tip, sync_button %}
+{% block title %}{{ acc.display }} · Réseaux{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/social">Réseaux</a> / <a href="/social/comptes">Comptes</a></div>{% endblock %}
+{% block heading %}{{ acc.display }}{% endblock %}
+{% block actions %}
+  {{ sync_button(acc, '') }}
+  <button class="btn" data-open="entry-modal" data-entry-for="{{ acc.id }}">{{ icon('pen', 15) }} Saisie rapide</button>
+  <button class="btn" data-open="import-modal" data-import-for="{{ acc.id }}">{{ icon('upload', 15) }} Importer un CSV</button>
+  {% if acc.client_of %}<a class="btn" href="/social/rapport/{{ acc.id }}">{{ icon('file', 15) }} Rapport mensuel</a>{% endif %}
+  <button class="btn" data-edit-account="{{ acc.id }}">{{ icon('edit', 15) }} Modifier</button>
+{% endblock %}
+{% block page %}
+{% set k = d.kpis %}
+<div class="soc-toolbar">
+  {{ accm(acc) }}
+  <span class="badge {{ acc.status_tone }}">{{ acc.status }}</span>
+  <span class="spacer"></span>
+  <div class="seg" role="group" aria-label="Période">{% for key, label in periods %}<button type="button" class="{{ 'on' if d.period == key }}" data-period="{{ key }}">{{ label }}</button>{% endfor %}</div>
+</div>
+{% if acc.last_error %}<div class="callout bad" style="margin-bottom:14px">{{ icon('alert', 16) }}<div><b>Dernière actualisation en échec.</b> {{ acc.last_error }}</div></div>
+{% elif acc.api and not acc.connected and not acc.is_demo and acc.mode != 'manual' %}
+<div class="callout warn" style="margin-bottom:14px">{{ icon('link', 16) }}<div>{{ acc.platform_name }} peut s'actualiser tout seul : ajoute {{ 'la clé API YouTube' if acc.platform == 'youtube' else 'un token Instagram' }} dans <a class="link" href="/social/connexions">Connexions</a>. En attendant, l'import CSV et la saisie rapide marchent.</div></div>{% endif %}
+
+{% if not d.has_data %}
+<div class="empty">{{ icon('chart', 28) }}<h3>Pas encore de chiffres pour ce compte</h3>
+  <p>{{ acc.platform_name }} : {{ platforms[acc.platform].help }}.</p>
+  <div class="row" style="justify-content:center">
+    {% if acc.connected %}<button class="btn primary" data-sync="{{ acc.id }}">{{ icon('refresh', 15) }} Actualiser maintenant</button>{% endif %}
+    <button class="btn {{ '' if acc.connected else 'primary' }}" data-open="import-modal" data-import-for="{{ acc.id }}">Importer un CSV</button>
+    <button class="btn" data-open="entry-modal" data-entry-for="{{ acc.id }}">Saisie rapide</button></div></div>
+{% else %}
+<div class="soc-kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+  <div class="stat"><div class="stat-label">Abonnés</div><div class="stat-value">{{ k.audience | num }}</div>
+    <div class="stat-delta">{{ delta(k.d7) }} <span class="muted">en 7 j</span> · {{ delta(k.d30) }} <span class="muted">en 30 j</span></div></div>
+  <div class="stat"><div class="stat-label">{{ acc.views_label }} · {{ d.ndays }} j {{ tip(views_help) }}</div><div class="stat-value">{{ k.views | compact }}</div>
+    {% if k.views_delta is not none %}<div class="stat-delta {{ 'up' if k.views_delta >= 0 else 'down' }}">{{ f.pct(k.views_delta, signed=true) }} <span class="muted">vs période précédente</span></div>{% endif %}</div>
+  <div class="stat"><div class="stat-label">Engagement {{ tip(engagement_help) }}</div><div class="stat-value">{{ pct(k.engagement) }}</div></div>
+  <div class="stat"><div class="stat-label">Posts · {{ d.ndays }} j</div><div class="stat-value">{{ k.posts }}</div><div class="stat-foot">{{ f.num(k.posts_per_week, 1) }} par semaine</div></div>
+</div>
+<div class="grid grid-2" style="margin-bottom:16px">
+  <section class="card"><header class="card-head"><h2 class="card-title">Abonnés</h2></header><div id="chart-followers"></div></section>
+  <section class="card"><header class="card-head"><h2 class="card-title">{{ acc.views_label }}</h2></header><div id="chart-views"></div></section>
+</div>
+<div class="split" style="grid-template-columns:minmax(0,1fr) 360px">
+  <section class="card flush">
+    <header class="card-head"><h2 class="card-title">Posts</h2><span class="small muted">{{ d.all_posts | length }} au total</span><span class="spacer"></span>
+      <button class="btn sm" data-open="entry-modal" data-entry-for="{{ acc.id }}" data-entry-tab-open="post">{{ icon('plus', 14) }} Ajouter</button></header>
+    <div class="table-wrap" style="max-height:640px;overflow:auto"><table class="table">
+      <thead><tr><th data-sort="text">Post</th><th class="num" data-sort="num">Vues</th><th class="num" data-sort="num">Likes</th><th class="num" data-sort="num">Comm.</th>
+        <th class="num" data-sort="num">Partages</th><th class="num" data-sort="num">Enreg.</th><th class="num" data-sort="num">Rétention</th><th class="num" data-sort="num">Engagement</th><th class="actions"></th></tr></thead>
+      <tbody>
+      {% for p in d.all_posts %}
+        <tr id="post-{{ p.id }}">
+          <td data-value="{{ p.published_at }}"><div class="post-cell">{% if p.thumbnail %}<img class="thumb" src="{{ p.thumbnail }}" alt="" loading="lazy">{% endif %}<div>
+            <div class="cap">{% if p.url %}<a href="{{ p.url }}" target="_blank" rel="noopener">{{ p.caption or 'Post sans légende' }}</a>{% else %}{{ p.caption or 'Post sans légende' }}{% endif %}</div>
+            <div class="meta">{{ p.kind_label }} · {{ p.published_at | date_fr }}{% if p.published_at and p.published_at[11:16] not in ('', '00:00') %} · {{ p.published_at[11:16] }}{% endif %}</div></div></div></td>
+          <td class="num">{{ p.views | num if p.views is not none else '—' }}</td><td class="num">{{ p.likes | num if p.likes is not none else '—' }}</td>
+          <td class="num">{{ p.comments | num if p.comments is not none else '—' }}</td><td class="num">{{ p.shares | num if p.shares is not none else '—' }}</td>
+          <td class="num">{{ p.saves | num if p.saves is not none else '—' }}</td>
+          <td class="num">{% if p.retention_pct is not none %}{{ f.num(p.retention_pct, 1) }} %{% elif p.avg_watch_s %}{{ f.num(p.avg_watch_s, 1) }} s{% else %}—{% endif %}</td>
+          <td class="num" data-value="{{ p.engagement or 0 }}">{{ pct(p.engagement) }}</td>
+          <td class="actions"><button class="icon-btn" title="Supprimer ce post" data-delete-post="{{ p.id }}">{{ icon('trash', 14) }}</button></td>
+        </tr>
+      {% else %}<tr><td colspan="9"><div class="empty small" style="padding:24px">Aucun post enregistré. Importe la liste des posts (CSV) ou ajoute-les un par un.</div></td></tr>{% endfor %}
+      </tbody></table></div>
+  </section>
+  <div class="stack">
+    <section class="card"><header class="card-head"><h2 class="card-title">{{ icon('sparkle', 15) }} Constats</h2></header>
+      {% if d.insights %}<ul class="insights">{% for i in d.insights %}<li class="{{ i.tone }}"><div><b>{{ i.title }}</b>{{ i.text }}</div></li>{% endfor %}</ul>
+      {% else %}<p class="muted small">Pas encore assez d'historique pour dégager des tendances.</p>{% endif %}</section>
+    <section class="card"><header class="card-head"><h2 class="card-title">{{ icon('calendar', 15) }} Planning</h2><span class="spacer"></span><a class="btn sm ghost" href="/social/planning?compte={{ acc.id }}">Ouvrir</a></header>
+      {% if plans %}<ul class="home-list">{% for p in plans %}<li class="home-item"><span class="st {{ p.status }}"></span><span class="home-text"><b>{{ p.title or p.hook }}</b><small>{{ p.plan_day | date_fr(false) if p.plan_day else 'Non daté' }} · {{ p.format_label }} · {{ p.status_label }}</small></span></li>{% endfor %}</ul>
+      {% else %}<p class="muted small">Aucun post prévu pour ce compte.</p>{% endif %}</section>
+    <section class="card flush"><header class="card-head"><h2 class="card-title">Relevés</h2></header>
+      <div class="table-wrap" style="max-height:320px;overflow:auto"><table class="table"><thead><tr><th>Jour</th><th class="num">Abonnés</th><th class="num">Vues</th><th>Source</th><th class="actions"></th></tr></thead><tbody>
+      {% for s in d.snapshots %}<tr><td>{{ s.day | date_fr(false) }}</td><td class="num">{{ s.followers | num if s.followers is not none else '—' }}</td>
+        <td class="num">{{ (s.views_day if s.views_day is not none else s.total_views) | compact if (s.views_day is not none or s.total_views is not none) else '—' }}</td>
+        <td><span class="badge outline">{{ s.source }}</span></td><td class="actions"><button class="icon-btn" title="Supprimer ce relevé" data-delete-snapshot="{{ s.id }}">{{ icon('x', 13) }}</button></td></tr>
+      {% endfor %}</tbody></table></div></section>
+  </div>
+</div>
+{% endif %}
+{% include "social/_modals.html" %}
+<script type="application/json" id="social-data">{{ payload | tojson }}</script>
+<script type="application/json" id="social-accounts">{{ all_accounts | tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="/static/charts.js"></script>
+<script type="module" src="/static/social/dashboard.js"></script>
+{% endblock %}

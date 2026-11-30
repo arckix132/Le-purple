@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Catalogue{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/factures/factures.css">{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/factures">Factures</a></div>{% endblock %}
+{% block heading %}Catalogue{% endblock %}
+{% block actions %}<button class="btn primary" type="button" id="btn-new-item">{{ icon('plus', 16) }} Nouvel article</button>{% endblock %}
+{% block content %}
+{% include "factures/_tabs.html" %}
+<div id="fac" data-page="catalogue"></div>
+<script type="application/json" id="fac-data">{{ {"items": items} | tojson }}</script>
+{% if not items %}
+<div class="card"><div class="empty">{{ icon('cards', 30) }}<h3>Catalogue vide</h3><p>Enregistre tes prestations et produits pour les ajouter en un clic dans un devis ou une facture.</p><button class="btn primary" type="button" data-new-item>Ajouter un article</button></div></div>
+{% else %}
+<div class="card flush"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Désignation</th><th>Nature URSSAF</th><th>Unité</th><th class="num">PU HT</th><th>État</th></tr></thead>
+  <tbody>
+  {% for it in items %}
+  <tr class="clickable" data-item="{{ it.id }}">
+    <td><b>{{ it.name }}</b>{% if it.description %}<div class="muted small">{{ it.description }}</div>{% endif %}</td>
+    <td>{{ natures[it.nature] }}</td><td class="muted">{{ it.unit }}</td>
+    <td class="num">{% if it.unit_price_cents %}{{ (it.unit_price_cents / 100) | eur }}{% else %}<span class="badge warn">Prix à définir</span>{% endif %}</td>
+    <td>{% if it.active %}<span class="badge good">Actif</span>{% else %}<span class="badge">Archivé</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody></table></div></div>
+{% endif %}
+<dialog class="modal" id="item-dialog">
+  <form id="item-form" onsubmit="return false">
+  <div class="modal-head"><h2>Article</h2><button class="icon-btn" type="button" data-close>{{ icon('x') }}</button></div>
+  <div class="modal-body form-grid">
+    <input type="hidden" name="id">
+    <label class="field full"><span>Désignation</span><input class="input" name="name" required></label>
+    <label class="field full"><span>Description</span><textarea class="textarea" name="description" style="min-height:56px"></textarea></label>
+    <label class="field"><span>Prix unitaire HT (€)</span><input class="input" name="unit_price" inputmode="decimal"></label>
+    <label class="field"><span>Unité</span><input class="input" name="unit" list="units"></label>
+    <label class="field"><span>Nature URSSAF</span><select class="select" name="nature">{% for k, l in natures.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></label>
+    <label class="field"><span>TVA (si assujetti)</span><select class="select" name="vat_rate">{% for r in vat_rates %}<option value="{{ r }}">{{ r.replace('.', ',') }} %</option>{% endfor %}</select></label>
+    <label class="check full"><input type="checkbox" name="active" checked> Proposé dans l'éditeur</label>
+  </div>
+  <div class="modal-foot"><button class="btn danger hidden" type="button" id="item-delete">Supprimer</button><span class="spacer"></span><button class="btn" type="button" data-close>Annuler</button><button class="btn primary" type="submit">Enregistrer</button></div>
+  </form>
+</dialog>
+<datalist id="units">{% for u in units %}<option value="{{ u }}">{% endfor %}</datalist>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/factures/factures.js"></script>{% endblock %}

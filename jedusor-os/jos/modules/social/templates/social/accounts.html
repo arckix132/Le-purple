@@ -1,0 +1,55 @@
+{% extends "social/_base.html" %}
+{% from "social/_macros.html" import acc, delta, pct, sync_button %}
+{% block title %}Comptes · Réseaux{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/social">Réseaux</a></div>{% endblock %}
+{% block heading %}Comptes{% endblock %}
+{% block actions %}
+  {% if all_accounts %}<button class="btn" data-sync-all>{{ icon('refresh', 15) }} Tout actualiser</button>
+  <button class="btn" data-open="import-modal">{{ icon('upload', 15) }} Importer un CSV</button>{% endif %}
+  <button class="btn primary" data-open="account-modal" data-new-account>{{ icon('plus', 16) }} Ajouter un compte</button>
+{% endblock %}
+{% block page %}
+{% if not all_accounts %}
+  <div class="empty">{{ icon('users', 28) }}<h3>Aucun compte suivi</h3>
+    <p>Ajoute tes comptes (artiste, @lois.build, boutique) et ceux de tes clients. Instagram et YouTube s'actualisent tout seuls une fois branchés ; TikTok et Spotify passent par l'export CSV.</p>
+    <div class="row" style="justify-content:center"><button class="btn primary" data-open="account-modal" data-new-account>{{ icon('plus', 15) }} Ajouter un compte</button>
+    <button class="btn" data-demo-load>Charger des données de démo</button></div></div>
+{% else %}
+<div class="acc-cards">
+{% for r in d.rows %}
+  <article class="card acc-card">
+    <div class="row between"><a href="/social/comptes/{{ r.id }}">{{ acc(r) }}</a><span class="badge {{ r.status_tone }}">{{ r.status }}</span></div>
+    <div class="acc-figures">
+      <div><span>Abonnés</span><b>{{ r.followers | num if r.followers is not none else '—' }}</b></div>
+      <div><span>30 jours</span><b>{{ delta(r.d30) }}</b></div>
+      <div><span>Engagement</span><b>{{ pct(r.engagement) }}</b></div>
+    </div>
+    <div data-spark="{{ r.id }}"></div>
+    {% if r.last_error %}<div class="acc-err">{{ r.last_error }}</div>{% endif %}
+    <div class="small muted">{% if r.days_since_data is none %}Aucun relevé pour l'instant.{% elif r.days_since_data == 0 %}Relevé du jour enregistré.{% else %}Dernier relevé il y a {{ r.days_since_data }} j.{% endif %}
+      {% if r.last_sync_at and not r.is_demo %} Dernière actualisation API : {{ r.last_sync_at | date_fr }}.{% endif %}</div>
+    <div class="acc-foot">
+      {{ sync_button(r) }}
+      {% if r.api and not r.connected and not r.is_demo and r.mode != 'manual' %}<a class="btn sm" href="/social/connexions">{{ icon('link', 14) }} Connecter</a>{% endif %}
+      <button class="btn sm" data-open="import-modal" data-import-for="{{ r.id }}">{{ icon('upload', 14) }} CSV</button>
+      <button class="btn sm" data-open="entry-modal" data-entry-for="{{ r.id }}">{{ icon('pen', 14) }} Saisie</button>
+      {% if r.client_of %}<a class="btn sm" href="/social/rapport/{{ r.id }}">{{ icon('file', 14) }} Rapport</a>{% endif %}
+      <span class="spacer"></span>
+      <button class="icon-btn" title="Modifier" data-edit-account="{{ r.id }}">{{ icon('edit', 15) }}</button>
+    </div>
+  </article>
+{% endfor %}
+</div>
+{% if archived %}
+<section class="card" style="margin-top:16px"><header class="card-head"><h2 class="card-title">Archivés</h2></header>
+  <ul class="home-list">{% for a in archived %}<li class="home-item">{{ acc(a) }}<span class="spacer"></span><button class="btn sm" data-unarchive="{{ a.id }}">Réactiver</button></li>{% endfor %}</ul></section>
+{% endif %}
+{% endif %}
+{% include "social/_modals.html" %}
+<script type="application/json" id="social-data">{{ payload | tojson }}</script>
+<script type="application/json" id="social-accounts">{{ all_accounts | tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="/static/charts.js"></script>
+<script type="module" src="/static/social/dashboard.js"></script>
+{% endblock %}
