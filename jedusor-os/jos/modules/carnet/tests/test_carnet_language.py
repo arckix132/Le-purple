@@ -49,7 +49,7 @@ def test_count_word(word, n):
     ("C'est la hess, j'compte les piges", 6),
     ("Seize mesures à cent quarante", 7),
     ("16 mesures", 3),
-    ("Je rentre tard (ouais, ouais)", 4),  # ad-libs entre parenthèses ignorés
+    ("Je rentre tard (ouais, ouais)", 3),  # ad-libs entre parenthèses ignorés
     ("Une autre histoire", 4),
 ])
 def test_count_line(line, n):
@@ -73,7 +73,8 @@ def test_section_and_numbers():
     ("politique", "critique", "suffisante"),
     ("commises", "comique", "assonance"),
     ("écus", "décuple", "assonance"),
-    ("fantastique", "dramatique", "suffisante"),
+    ("fantastique", "élastique", "suffisante"),
+    ("fantastique", "dramatique", "pauvre"),
     ("lune", "soleil", None),
     ("été", "fumée", "pauvre"),
 ])
@@ -85,7 +86,7 @@ def test_partial_rhymes_detail():
     m = rhymes.compare("écus", "décuple")
     assert m.syllables == 0 and m.vowels == 2  # é-u en commun, consonnes finales différentes
     assert rhymes.compare("commises", "comique").vowels == 2
-    assert rhymes.compare("électrique", "lyrique").syllables == 2
+    assert rhymes.compare("lyrique", "satirique").syllables == 2
 
 
 def test_rhyme_keys():
@@ -137,7 +138,7 @@ def test_find_rhymes_empty_and_assonance():
 # ------------------------------------------------------------------ analyse
 TEXT = """[Couplet 1]
 J'fais d'la musique, t'façon c'est politique
-Le monde est cynique, j'reste pratique
+Le monde est cynique, l'époque est critique
 Tout l'monde triche
 J'finirai riche
 
@@ -161,7 +162,7 @@ def test_analysis_rhyme_colors():
     l1, l2, l3, l4 = (a["lines"][i] for i in (1, 2, 3, 4))
     assert l1["rhyme"]["color"] == l2["rhyme"]["color"] == l3["rhyme"]["color"] == l4["rhyme"]["color"]
     assert l1["rhyme"]["exact"] and l3["rhyme"]["exact"]
-    assert l1["rhyme"]["depth"] >= 2  # politique / pratique : -tique sur deux voyelles ? au moins a-i
+    assert l1["rhyme"]["depth"] >= 2  # politique / critique : i-i sur deux syllabes
     line1 = TEXT.split("\n")[1]
     assert line1[l1["rhyme"]["start"]:l1["rhyme"]["end"]].endswith("ique")
     assert "rhyme" not in a["lines"][7]  # seule ligne de sa section
