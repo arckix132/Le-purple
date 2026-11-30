@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Réglages{% endblock %}
+{% block heading %}Réglages{% endblock %}
+{% block content %}
+<div class="stack">
+  <section class="card">
+    <header class="card-head"><h2 class="card-title">Données</h2></header>
+    <dl class="kv">
+      <dt>Dossier</dt><dd><code>{{ home }}</code></dd>
+      <dt>Base</dt><dd><code>{{ home }}/jedusor.db</code> (SQLite, sauvegarde = copier le dossier)</dd>
+      <dt>Version</dt><dd>{{ version }}</dd>
+    </dl>
+  </section>
+  <section class="card">
+    <header class="card-head"><h2 class="card-title">Modules</h2></header>
+    <table class="table">
+      <thead><tr><th>Module</th><th>Groupe</th><th>Adresse</th></tr></thead>
+      <tbody>
+      {% for m in modules %}
+        <tr><td>{{ icon(m.icon, 15) }} {{ m.name }}</td><td class="muted">{{ m.group }}</td><td><a href="/{{ m.slug }}"><code>/{{ m.slug }}</code></a></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted small">Chaque module a ses propres réglages (clés d'API, coordonnées de facturation…) dans sa page.</p>
+  </section>
+</div>
+{% endblock %}

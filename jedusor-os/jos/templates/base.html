@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ title or "Jédusor OS" }}{% endblock %} · Jédusor OS</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/os.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<div class="shell">
+  <aside class="side" id="side">
+    <a class="brand" href="/">
+      <img src="/static/favicon.svg" alt="" width="22" height="22">
+      <span>Jédusor<b>OS</b></span>
+    </a>
+    <button class="side-search" type="button" data-palette>
+      {{ icon('search', 15) }}<span>Rechercher</span><kbd>⌘K</kbd>
+    </button>
+    <nav>
+      <a href="/" class="nav-link {% if active == 'home' %}on{% endif %}">{{ icon('home', 17) }}<span>Aujourd'hui</span></a>
+      {% set groups = nav | map(attribute='group') | unique | list %}
+      {% for group in groups %}
+        <div class="nav-group">{{ group }}</div>
+        {% for item in nav if item.group == group %}
+          <a href="/{{ item.slug }}" class="nav-link {% if active == item.slug %}on{% endif %}">{{ icon(item.icon, 17) }}<span>{{ item.name }}</span></a>
+        {% endfor %}
+      {% endfor %}
+    </nav>
+    <a href="/reglages" class="nav-link side-foot {% if active == 'reglages' %}on{% endif %}">{{ icon('settings', 17) }}<span>Réglages</span></a>
+  </aside>
+  <main class="main">
+    <header class="top">
+      <button class="icon-btn only-mobile" type="button" aria-label="Menu" onclick="document.getElementById('side').classList.toggle('open')">{{ icon('list') }}</button>
+      <div class="top-title">
+        {% block crumbs %}{% endblock %}
+        <h1>{% block heading %}{{ title }}{% endblock %}</h1>
+      </div>
+      <div class="top-actions">{% block actions %}{% endblock %}</div>
+    </header>
+    <div class="content">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+
+<dialog class="palette" id="palette">
+  <div class="palette-box">
+    <div class="palette-input">{{ icon('search', 17) }}<input type="text" placeholder="Chercher une prod, un client, une facture…" autocomplete="off" spellcheck="false"></div>
+    <ul class="palette-list" role="listbox"></ul>
+    <div class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> naviguer</span><span><kbd>↵</kbd> ouvrir</span><span><kbd>esc</kbd> fermer</span></div>
+  </div>
+</dialog>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="/static/os.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

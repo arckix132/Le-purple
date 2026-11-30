@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Aujourd'hui{% endblock %}
+{% block crumbs %}<div class="crumb">{{ day | date_long }}</div>{% endblock %}
+{% block heading %}{{ greeting }} Loïs{% endblock %}
+{% block content %}
+{% if not sections %}
+  <div class="empty">
+    {{ icon('sparkle', 28) }}
+    <h3>Rien d'urgent aujourd'hui</h3>
+    <p>Les modules affichent ici ce qui demande ton attention : la sélection de prods du jour, les relances clients, les factures en retard, les prochaines sorties.</p>
+  </div>
+{% endif %}
+<div class="home-grid">
+{% for section in sections %}
+  <section class="card home-card">
+    <header class="card-head">
+      <a href="/{{ section.module.slug }}" class="card-title">{{ icon(section.module.icon, 16) }}{{ section.module.name }}</a>
+    </header>
+    <ul class="home-list">
+    {% for c in section.cards %}
+      <li>
+        <a href="{{ c.url or ('/' ~ section.module.slug) }}" class="home-item">
+          {% if c.value is defined and c.value is not none %}<span class="home-value {{ c.tone or '' }}">{{ c.value }}</span>{% endif %}
+          <span class="home-text"><b>{{ c.title }}</b>{% if c.subtitle %}<small>{{ c.subtitle }}</small>{% endif %}</span>
+          {% if c.badge %}<span class="badge {{ c.tone or '' }}">{{ c.badge }}</span>{% endif %}
+        </a>
+      </li>
+    {% endfor %}
+    </ul>
+  </section>
+{% endfor %}
+</div>
+{% endblock %}
