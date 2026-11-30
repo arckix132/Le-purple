@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jédusor</title>
+<meta name="description" content="Jédusor — rappeur et beatmaker. Écoute la dernière sortie, toutes les plateformes, booking.">
+<meta property="og:title" content="Jédusor">
+<meta property="og:description" content="Dernière sortie, plateformes, booking.">
+<meta property="og:type" content="music.musician">
+<meta name="theme-color" content="#0B0B0C">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0B0C'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-style='italic' font-weight='700' font-size='20' fill='%23F2EFE8'%3EJ%3C/text%3E%3C/svg%3E">
+<style>
+  :root { --bg: #0B0B0C; --fg: #F2EFE8; --dim: #8C8A84; --line: #232325; --card: #141416; --accent: #FF5A1F; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: var(--bg); color: var(--fg); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased; display: flex; justify-content: center;
+    padding: max(28px, env(safe-area-inset-top)) 18px max(36px, env(safe-area-inset-bottom));
+  }
+  /* grain discret */
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .07; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  main { position: relative; z-index: 1; width: 100%; max-width: 460px; }
+  a { color: inherit; text-decoration: none; }
+
+  .head { text-align: center; padding: 18px 0 26px; }
+  .name { font: italic 700 clamp(58px, 18vw, 84px)/.9 Georgia, "Times New Roman", serif; letter-spacing: -.04em; margin: 0; }
+  .name::after { content: "."; color: var(--accent); }
+  .role { margin-top: 12px; color: var(--dim); font-size: 13px; letter-spacing: .22em; text-transform: uppercase; }
+
+  .release { display: block; border-radius: 18px; overflow: hidden; background: var(--card); border: 1px solid var(--line); margin-bottom: 14px; transition: transform .2s, border-color .2s; }
+  .release:hover { transform: translateY(-2px); border-color: #38383B; }
+  .cover { aspect-ratio: 1; background: #1B1B1E center/cover no-repeat; position: relative; display: grid; place-items: center; }
+  .cover.empty { background: radial-gradient(120% 80% at 30% 20%, #2A2522 0%, #121213 60%); }
+  .cover.empty span { font: italic 700 64px Georgia, serif; color: #2E2C29; }
+  .badge { position: absolute; top: 14px; left: 14px; background: var(--accent); color: #fff; font: 700 11px/1 -apple-system, sans-serif; letter-spacing: .14em; text-transform: uppercase; padding: 7px 10px; border-radius: 6px; }
+  .release-info { display: flex; align-items: center; gap: 14px; padding: 16px 18px; }
+  .release-info > div:first-child { flex: 1; min-width: 0; }
+  .release-info b { display: block; font-size: 19px; letter-spacing: -.01em; }
+  .release-info small { color: var(--dim); font-size: 14px; }
+  .play { width: 46px; height: 46px; border-radius: 50%; background: var(--fg); color: var(--bg); display: grid; place-items: center; flex: none; }
+  .play svg { width: 18px; height: 18px; margin-left: 2px; }
+  .countdown { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 600; white-space: nowrap; }
+
+  .links { display: grid; gap: 10px; }
+  .link { display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 18px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-weight: 600; transition: background .15s, border-color .15s, transform .15s; }
+  .link:hover { background: #1A1A1D; border-color: #38383B; transform: translateX(2px); }
+  .link svg { width: 22px; height: 22px; flex: none; }
+  .link span { flex: 1; }
+  .link small { color: var(--dim); font-weight: 500; font-size: 13px; }
+  .link .arrow { width: 16px; height: 16px; color: var(--dim); }
+  .link.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .link.primary small, .link.primary .arrow { color: #55524C; }
+
+  .section-title { margin: 30px 4px 12px; color: var(--dim); font-size: 12px; letter-spacing: .2em; text-transform: uppercase; }
+  .socials { display: flex; justify-content: center; gap: 10px; margin-top: 28px; }
+  .socials a { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; color: var(--dim); transition: color .15s, border-color .15s; }
+  .socials a:hover { color: var(--fg); border-color: #48484C; }
+  .socials svg { width: 20px; height: 20px; }
+  footer { text-align: center; color: #4B4A47; font-size: 12px; margin-top: 28px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header class="head">
+    <h1 class="name">Jédusor</h1>
+    <div class="role" id="role"></div>
+  </header>
+
+  <a class="release" id="release" target="_blank" rel="noopener">
+    <div class="cover empty" id="cover"><span>J</span><div class="badge" id="badge">Nouveau</div></div>
+    <div class="release-info">
+      <div><b id="r-title"></b><small id="r-sub"></small></div>
+      <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg></div>
+    </div>
+  </a>
+
+  <div class="links" id="platforms"></div>
+  <div class="section-title" id="more-title">Plus</div>
+  <div class="links" id="more"></div>
+  <nav class="socials" id="socials"></nav>
+  <footer>© <span id="y"></span> Jédusor</footer>
+</main>
+
+<script>
+/* ========= À MODIFIER : tout le contenu de la page est ici ========= */
+const PAGE = {
+  role: "Rap · Prod",
+  release: {
+    title: "Case Départ",
+    subtitle: "Single",
+    date: "",                  // "2026-12-12" : affiche un compte à rebours tant que la date n'est pas passée
+    cover: "",                 // "cover.jpg" (carré, 1200×1200 conseillé) ; vide = visuel par défaut
+    link: "",                  // lien pré-save ou smartlink (DistroKid HyperFollow, Feature.fm…)
+  },
+  platforms: [                 // laisser url vide pour masquer une plateforme
+    { name: "Spotify", url: "", icon: "spotify", primary: true },
+    { name: "Apple Music", url: "", icon: "apple" },
+    { name: "Deezer", url: "", icon: "deezer" },
+    { name: "YouTube", url: "", icon: "youtube" },
+  ],
+  more: [
+    { name: "Prods & type beats", note: "licences disponibles", url: "", icon: "wave" },
+    { name: "Booking & contact", note: "concerts, feats, studio", url: "mailto:", icon: "mail" },
+  ],
+  socials: { instagram: "", tiktok: "", youtube: "" },
+};
+/* =================================================================== */
+
+const ICONS = {
+  spotify: '<circle cx="12" cy="12" r="9.5" fill="#1ED760" stroke="none"/><path d="M7.5 9.6c3-1 6.6-.7 9.1.8M8 12.6c2.5-.7 5.2-.5 7.3.7M8.6 15.4c2-.5 3.9-.3 5.5.6" stroke="#000" stroke-width="1.6" fill="none" stroke-linecap="round"/>',
+  apple: '<rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#FA2D48" stroke="none"/><path d="M10 16.5V8.2l6-1.4v8.3M10 16.5a1.8 1.8 0 1 1-1.8-1.8A1.8 1.8 0 0 1 10 16.5zm6-1.4a1.8 1.8 0 1 1-1.8-1.8 1.8 1.8 0 0 1 1.8 1.8z" stroke="#fff" stroke-width="1.4" fill="none"/>',
+  deezer: '<g fill="#A238FF" stroke="none"><rect x="3" y="15" width="3.5" height="3" rx=".6"/><rect x="7.5" y="15" width="3.5" height="3" rx=".6"/><rect x="12" y="15" width="3.5" height="3" rx=".6"/><rect x="16.5" y="15" width="3.5" height="3" rx=".6"/><rect x="7.5" y="11" width="3.5" height="3" rx=".6"/><rect x="12" y="11" width="3.5" height="3" rx=".6"/><rect x="16.5" y="11" width="3.5" height="3" rx=".6"/><rect x="16.5" y="7" width="3.5" height="3" rx=".6"/><rect x="16.5" y="3" width="3.5" height="3" rx=".6"/></g>',
+  youtube: '<rect x="2" y="5.5" width="20" height="13" rx="4" fill="#FF0033" stroke="none"/><path d="m10 9 5 3-5 3z" fill="#fff" stroke="none"/>',
+  wave: '<path d="M2 12h2M6 8v8M10 4v16M14 7v10M18 10v4M22 12h-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m3.5 6 8.5 7 8.5-7" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+  instagram: '<rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor"/>',
+  tiktok: '<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5M14 3a5 5 0 0 0 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  youtubeLine: '<rect x="2.5" y="5.5" width="19" height="13" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m10 9 5 3-5 3z" fill="currentColor"/>',
+};
+const ARROW = '<svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+const svg = name => `<svg viewBox="0 0 24 24">${ICONS[name] || ""}</svg>`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+document.getElementById("role").textContent = PAGE.role;
+document.getElementById("y").textContent = new Date().getFullYear();
+
+// Sortie mise en avant
+const r = PAGE.release, rel = document.getElementById("release");
+if (!r.title) rel.classList.add("hidden");
+document.getElementById("r-title").textContent = r.title;
+if (r.link) rel.href = r.link; else rel.removeAttribute("target");
+if (r.cover) { const c = document.getElementById("cover"); c.classList.remove("empty"); c.style.backgroundImage = `url("${r.cover}")`; c.querySelector("span").remove(); }
+const sub = document.getElementById("r-sub"), badge = document.getElementById("badge");
+function tick() {
+  const target = r.date ? new Date(`${r.date}T00:00:00`) : null;
+  const left = target ? target - Date.now() : -1;
+  if (left > 0) {
+    const d = Math.floor(left / 864e5), h = Math.floor(left / 36e5) % 24, m = Math.floor(left / 6e4) % 60;
+    sub.innerHTML = `${esc(r.subtitle)} · sortie dans <span class="countdown">${d} j ${String(h).padStart(2, "0")} h ${String(m).padStart(2, "0")}</span>`;
+    badge.textContent = "Pré-save";
+  } else {
+    sub.textContent = `${r.subtitle} · disponible partout`;
+    badge.textContent = "Nouveau";
+  }
+}
+tick(); setInterval(tick, 30000);
+
+// Liens
+const row = (l, cls = "") => `<a class="link ${cls}" href="${esc(l.url)}" ${l.url.startsWith("mailto:") ? "" : 'target="_blank" rel="noopener"'}>${svg(l.icon)}<span>${esc(l.name)}${l.note ? `<br><small>${esc(l.note)}</small>` : ""}</span>${ARROW}</a>`;
+document.getElementById("platforms").innerHTML = PAGE.platforms.filter(p => p.url).map(p => row(p, p.primary ? "primary" : "")).join("");
+const more = PAGE.more.filter(m => m.url && m.url !== "mailto:");
+document.getElementById("more").innerHTML = more.map(m => row(m)).join("");
+document.getElementById("more-title").classList.toggle("hidden", !more.length);
+document.getElementById("socials").innerHTML = Object.entries(PAGE.socials).filter(([, u]) => u)
+  .map(([k, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener" aria-label="${k}">${svg(k === "youtube" ? "youtubeLine" : k)}</a>`).join("");
+</script>
+</body>
+</html>
