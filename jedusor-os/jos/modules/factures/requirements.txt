@@ -1,0 +1,5 @@
+# Module Factures : PDF, Factur-X (XML CII + PDF/A-3) et validation XSD
+reportlab>=4.0
+factur-x>=3.0
+pypdf>=4.0
+lxml>=5.0
