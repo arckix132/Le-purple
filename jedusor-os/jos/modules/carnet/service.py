@@ -510,7 +510,7 @@ def today() -> list[dict]:
     cards = [{"title": f"Contrainte : {c['theme']}", "subtitle": f"{', '.join(c['words'])} · {c['bpm']} BPM",
               "url": "/carnet/idees", "badge": "Écriture", "tone": "accent"}]
     last = db.row("SELECT id, title, updated_at, content FROM carnet_texts WHERE status = 'brouillon' "
-                  "ORDER BY updated_at DESC LIMIT 1")
+                  "ORDER BY updated_at DESC, id DESC LIMIT 1")
     if last:
         cards.append({"title": last["title"], "subtitle": f"Texte en cours · {stats(last['content'])['bars']} mesures",
                       "url": f"/carnet/{last['id']}", "badge": "Reprendre"})

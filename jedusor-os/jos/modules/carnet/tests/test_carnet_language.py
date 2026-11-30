@@ -90,7 +90,7 @@ def test_partial_rhymes_detail():
 
 def test_rhyme_keys():
     assert rhymes.rhyme_key("thune") == rhymes.rhyme_key("lune") == "yn"
-    assert rhymes.rhyme_key("musique", 2) == rhymes.rhyme_key("physique", 2) is not None or True
+    assert rhymes.rhyme_key("musique", 2) == "yzik" and rhymes.rhyme_key("physique", 2) == "izik"
     assert rhymes.rhyme_key("comique", 2) == "omik"
     assert rhymes.rhyme_key("thune", 2) is None
     assert rhymes.rhyme_key("tête") == rhymes.rhyme_key("fête") == "et"  # è et é confondus
@@ -108,7 +108,7 @@ def test_find_rhymes_levels():
     r = rhymes.find_rhymes("thune")
     assert r["phonetic"] == "tyn"
     pauvres = [x["word"] for x in r["groups"]["pauvre"]]
-    assert "fortune" in pauvres and "lune" in pauvres or "lunes" in pauvres or "lune" in pauvres
+    assert "fortune" in pauvres and "lune" in pauvres
     assert all(x["word"] != "thune" for g in r["groups"].values() for x in g)
 
     r = rhymes.find_rhymes("politique", limit=150)
