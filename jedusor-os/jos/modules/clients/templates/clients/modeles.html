@@ -1,0 +1,49 @@
+{% extends "clients/_base.html" %}
+{% block title %}Modèles de messages{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/clients">Clients</a></div>{% endblock %}
+{% block heading %}Modèles de messages{% endblock %}
+{% block page %}
+<div data-page="modeles" data-contact="{{ current.id if current else '' }}">
+<div class="tpl-layout">
+  <aside class="card" style="padding:10px">
+    <nav class="tpl-list" aria-label="Modèles">
+    {% for g in groups %}
+      <div class="tpl-group">{{ g }}</div>
+      {% for t in templates if t.group == g %}
+        <button type="button" class="tpl-item {{ 'on' if t.key == selected }}" data-key="{{ t.key }}">{{ t.label }}{% if t.channel == 'E-mail' %}<span class="badge outline">E-mail</span>{% endif %}</button>
+      {% endfor %}
+    {% endfor %}
+    </nav>
+  </aside>
+
+  <div class="stack">
+    <section class="card">
+      <header class="card-head">
+        <h2 class="card-title" id="tpl-title"></h2><span class="spacer"></span>
+        <select class="select sm" id="tpl-contact" style="width:240px" aria-label="Remplir avec la fiche de">
+          <option value="">Sans fiche (variables visibles)</option>
+          {% for c in contacts %}<option value="{{ c.id }}" {{ 'selected' if current and c.id == current.id }}>{{ c.name }}{% if c.handle %} · {{ c.handle }}{% endif %}</option>{% endfor %}
+        </select>
+      </header>
+      <label class="field hidden" id="tpl-subject-wrap" style="margin-bottom:8px"><span>Objet</span><input class="input" id="tpl-subject"></label>
+      <textarea class="textarea msg-preview tall" id="tpl-text" aria-label="Message"></textarea>
+      <div class="callout warn var-missing hidden" id="tpl-missing">{{ icon('alert', 16) }}<span></span></div>
+      <div class="row" style="margin-top:10px">
+        <button type="button" class="btn primary" id="tpl-copy">{{ icon('copy', 15) }} Copier</button>
+        <span class="muted small" id="tpl-hint">Tu peux retoucher le texte avant de copier.</span>
+        <span class="spacer"></span>
+        <span class="muted small tabular" id="tpl-len"></span>
+      </div>
+    </section>
+    <section class="card">
+      <header class="card-head"><h2 class="card-title">Variables</h2><span class="spacer"></span><span class="muted small">Remplies depuis la fiche. Une variable vide reste entre crochets.</span></header>
+      <table class="table var-table">
+        <tbody>{% for k, label, ex in variables %}<tr><td><code>{{ '{' ~ k ~ '}' }}</code></td><td>{{ label }}</td><td class="muted">ex. {{ ex }}</td></tr>{% endfor %}</tbody>
+      </table>
+      <p class="hint" style="margin:10px 0 0">Le point fort et le problème sont des bouts de phrase : « ton Reel à 267K vues », « ta bio ne dit pas ce qu'on trouve ici ». Écris-les dans la fiche, les modèles les reprennent tels quels.</p>
+    </section>
+  </div>
+</div>
+<script type="application/json" id="cl-templates">{{ templates | tojson }}</script>
+</div>
+{% endblock %}

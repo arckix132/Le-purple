@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% import "sorties/_macros.html" as m %}
+{% block title %}Plans de sortie · Sorties{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/sorties/sorties.css">{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/sorties">Sorties</a></div>{% endblock %}
+{% block heading %}Plans de sortie{% endblock %}
+{% block actions %}
+  {% if plans %}<button class="btn" type="button" data-copy-webcal title="Abonne Calendrier (Apple) à cette adresse : il se met à jour tant que Jédusor OS tourne">{{ icon('link', 15) }} Abonnement calendrier</button>
+  <a class="btn" href="/sorties/calendrier.ics">{{ icon('download', 15) }} Tout en .ics</a>{% endif %}
+  <button class="btn primary" data-open="new-plan">{{ icon('plus', 15) }} Nouveau plan</button>
+{% endblock %}
+{% block content %}
+{{ m.subnav(sub) }}
+{% if plans %}
+<div class="s-cards">
+  {% for p in plans %}
+  <a class="card s-card" href="/sorties/plans/{{ p.id }}">
+    <div class="row between">
+      <span class="s-days {% if p.days_left >= 0 %}accent{% endif %}">{{ m.days_label(p.days_left) }}</span>
+      {% if p.days_left < 0 %}<span class="badge good">Sorti</span>{% elif p.progress.late %}<span class="badge bad">{{ p.progress.late }} en retard</span>{% else %}<span class="badge outline">À jour</span>{% endif %}
+    </div>
+    <h3>{{ p.title }}</h3>
+    <div class="muted small">{{ p.release | date_long | capitalize }}{% if not p.is_friday %} · <span style="color:var(--warn)">pas un vendredi</span>{% endif %}</div>
+    {{ m.progress_bar(p.progress) }}
+    <div class="foot"><span>{{ p.template_name or 'Plan personnalisé' }}</span></div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty">
+  {{ icon('calendar', 28) }}
+  <h3>Aucun plan de sortie</h3>
+  <p>Un plan transforme une date de sortie en rétroplanning daté : master et pochette à J-35, distributeur à J-28, pitch Spotify, Canvas, pré-save, teasing de J-14 à J-1, jour J, puis suivi jusqu'à J+28. Exportable dans Calendrier.</p>
+  <button class="btn primary" data-open="new-plan">Créer un plan</button>
+</div>
+{% endif %}
+
+<dialog class="modal" id="new-plan" {% if open_new %}data-autoopen{% endif %}>
+  <div class="modal-head"><h2>Nouveau plan de sortie</h2><button class="icon-btn" data-close aria-label="Fermer">{{ icon('x', 16) }}</button></div>
+  <div class="modal-body">
+    {% if tracks or projects %}{{ m.plan_form(templates, suggested_date, default_template, tracks=tracks, projects=projects, preselect_track=preselect_track) }}
+    {% else %}<p class="muted">Ajoute d'abord un morceau au <a href="/sorties/catalogue">catalogue</a>.</p>{% endif %}
+  </div>
+</dialog>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/sorties/sorties.js"></script>{% endblock %}

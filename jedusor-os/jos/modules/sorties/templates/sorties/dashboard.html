@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% import "sorties/_macros.html" as m %}
+{% block title %}Sorties{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/sorties/sorties.css">{% endblock %}
+{% block crumbs %}<div class="crumb">Musique</div>{% endblock %}
+{% block heading %}Sorties{% endblock %}
+{% block actions %}
+  <button class="btn" data-open="new-track">{{ icon('plus', 15) }} Morceau</button>
+  <button class="btn primary" data-open="new-plan">{{ icon('calendar', 15) }} Planifier une sortie</button>
+{% endblock %}
+{% block content %}
+{{ m.subnav(sub) }}
+<div class="grid grid-4" style="margin-bottom:16px">
+  <a class="stat" href="/sorties/catalogue"><div class="stat-label">{{ icon('disc', 14) }} Morceaux</div><div class="stat-value">{{ d.stats.tracks }}</div><div class="stat-foot">{{ d.stats.projects }} projet{{ 's' if d.stats.projects > 1 }}</div></a>
+  <a class="stat" href="/sorties/catalogue?statut=sorti"><div class="stat-label">{{ icon('check', 14) }} Sortis</div><div class="stat-value">{{ d.stats.released }}</div><div class="stat-foot">sur les plateformes</div></a>
+  <a class="stat" href="/sorties/catalogue"><div class="stat-label">{{ icon('mic', 14) }} En finition</div><div class="stat-value">{{ d.stats.in_progress }}</div><div class="stat-foot">enregistrés, mixés ou masterisés</div></a>
+  <a class="stat" href="/sorties/plans"><div class="stat-label">{{ icon('calendar', 14) }} Plans actifs</div><div class="stat-value">{{ d.stats.plans }}</div><div class="stat-foot">sorties à venir</div></a>
+</div>
+
+<div class="split">
+  <div class="stack">
+    <section class="card">
+      <header class="card-head"><span class="card-title">{{ icon('rocket', 16) }} Prochaine sortie</span></header>
+      {% set n = d.next %}
+      {% if n and n.kind == 'plan' %}
+        {% set p = n.plan %}
+        <div class="s-next">
+          <div class="s-count"><b>{{ m.days_label(p.days_left) }}</b><span>{% if p.days_left > 0 %}{{ p.days_left }} jour{{ 's' if p.days_left > 1 }}{% else %}C'est aujourd'hui{% endif %}</span></div>
+          <div>
+            <h2><a href="/sorties/plans/{{ p.id }}">{{ p.title }}</a></h2>
+            <div class="meta">{{ p.release | date_long | capitalize }}{% if p.subject_url %} · <a class="s-muted-link" href="{{ p.subject_url }}">Fiche</a>{% endif %}</div>
+            {{ m.progress_bar(p.progress) }}
+            {% for w in p.warnings %}<div class="callout {{ 'bad' if w.level == 'bad' else 'warn' }}" style="margin-top:10px">{{ icon('alert', 15) }}<span>{{ w.text }}</span></div>{% endfor %}
+            <div class="row" style="margin-top:12px">
+              <a class="btn sm dark" href="/sorties/plans/{{ p.id }}">Ouvrir le plan</a>
+              <a class="btn sm" href="/sorties/plans/{{ p.id }}/plan.ics">{{ icon('calendar', 14) }} .ics</a>
+            </div>
+          </div>
+        </div>
+      {% elif n %}
+        <div class="s-next">
+          <div class="s-count"><b>J-{{ n.days_left }}</b><span>{{ n.days_left }} jours</span></div>
+          <div>
+            <h2><a href="/sorties/morceaux/{{ n.track.id }}">{{ n.track.title }}</a></h2>
+            <div class="meta">{{ n.release | date_long | capitalize }} · aucun plan de sortie</div>
+            <a class="btn sm primary" href="/sorties/morceaux/{{ n.track.id }}?tab=plan">Générer le rétroplanning</a>
+          </div>
+        </div>
+      {% else %}
+        <div class="empty" style="padding:22px 10px">
+          {{ icon('rocket', 26) }}
+          <h3>Aucune sortie planifiée</h3>
+          <p>Choisis un morceau et un vendredi : le module génère le rétroplanning complet, du master au bilan à 4 semaines.</p>
+          <button class="btn primary" data-open="new-plan">Planifier une sortie</button>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <header class="card-head"><span class="card-title">{{ icon('kanban', 16) }} Morceaux par statut</span><span class="spacer"></span><a class="btn sm ghost" href="/sorties/catalogue">Catalogue</a></header>
+      {% if d.stats.tracks %}
+      {% set maxn = d.columns | map(attribute='tracks') | map('length') | max %}
+      <div class="s-cols">
+        {% for c in d.columns %}
+        <div class="s-col {{ c.key }}">
+          <div class="s-col-head">{{ c.label }}<span>{{ c.tracks | length }}</span></div>
+          <div class="bar"><i style="width: {{ (100 * (c.tracks | length) / (maxn or 1)) | round }}%"></i></div>
+          {% for t in c.tracks[:6] %}<a href="/sorties/morceaux/{{ t.id }}" title="{{ t.title }}">{{ t.title }}</a>{% endfor %}
+          {% if c.tracks | length > 6 %}<a class="s-muted-link" href="/sorties/catalogue?statut={{ c.key }}" style="border:0;background:none">+ {{ c.tracks | length - 6 }} autres</a>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+        <div class="empty" style="padding:22px 10px"><h3>Catalogue vide</h3><p>Ajoute ton premier morceau pour suivre son avancement de l'idée à la sortie.</p><button class="btn primary" data-open="new-track">Ajouter un morceau</button></div>
+      {% endif %}
+    </section>
+
+    <section class="card flush">
+      <header class="card-head"><span class="card-title">{{ icon('clock', 16) }} Derniers morceaux modifiés</span></header>
+      {% if d.recent %}
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Titre</th><th>Artistes</th><th>Statut</th><th class="num">Modifié</th></tr></thead>
+        <tbody>
+        {% for t in d.recent %}
+          <tr class="clickable" data-href="/sorties/morceaux/{{ t.id }}">
+            <td><a href="/sorties/morceaux/{{ t.id }}"><b>{{ t.title }}</b></a>{% if t.producers %} <span class="muted small">prod. {{ t.producers }}</span>{% endif %}</td>
+            <td class="muted">{{ t.artist_line }}</td>
+            <td>{{ m.status_badge(t.status, t.status_label) }}</td>
+            <td class="num muted" data-ago="{{ t.updated_at }}">{{ t.updated_at | date_fr(false) }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% else %}<p class="muted small" style="padding:0 16px 16px">Rien pour l'instant.</p>{% endif %}
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <header class="card-head"><span class="card-title">{{ icon('check', 16) }} Cette semaine</span><span class="spacer"></span><span class="muted small">{{ d.week[0] | date_fr(false) }} → {{ d.week[1] | date_fr(false) }}</span></header>
+      {% set overdue_ids = d.overdue | map(attribute='id') | list %}
+      {% if d.overdue or d.week_tasks %}
+        <ul class="s-tasks">
+          {% for t in d.overdue[:8] %}{{ m.task_row(t, show_plan=true, editable=false) }}{% endfor %}
+          {% for t in d.week_tasks if t.id not in overdue_ids %}{{ m.task_row(t, show_plan=true, editable=false) }}{% endfor %}
+        </ul>
+        {% if d.overdue | length > 8 %}<p class="small muted">+ {{ d.overdue | length - 8 }} autres tâches en retard.</p>{% endif %}
+      {% else %}
+        <p class="muted small" style="margin:0">Aucune tâche cette semaine.{% if not d.next %} Planifie une sortie pour remplir ton agenda.{% endif %}</p>
+      {% endif %}
+    </section>
+
+    {% if d.upcoming_plans %}
+    <section class="card">
+      <header class="card-head"><span class="card-title">{{ icon('calendar', 16) }} Sorties à venir</span><span class="spacer"></span><a class="btn sm ghost" href="/sorties/plans">Tout voir</a></header>
+      <ul class="home-list">
+        {% for p in d.upcoming_plans %}
+        <li><a class="home-item" href="/sorties/plans/{{ p.id }}">
+          <span class="home-value accent">{{ m.days_label(p.days_left) }}</span>
+          <span class="home-text"><b>{{ p.title }}</b><small>{{ p.release | date_fr }} · {{ p.progress.pct }} %{% if not p.is_friday %} · pas un vendredi{% endif %}</small></span>
+        </a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <header class="card-head"><span class="card-title">{{ icon('sparkle', 16) }} Raccourcis</span></header>
+      <div class="stack" style="gap:6px">
+        <a class="btn" href="/sorties/licences/nouvelle">{{ icon('file', 15) }} Contrat de licence de beat</a>
+        <a class="btn" href="/sorties/epk/imprimer" target="_blank">{{ icon('user', 15) }} Kit presse imprimable</a>
+        <a class="btn" href="/sorties/calendrier.ics">{{ icon('calendar', 15) }} Toutes les tâches en .ics</a>
+      </div>
+    </section>
+  </div>
+</div>
+
+{% include "sorties/_new_track.html" %}
+<dialog class="modal" id="new-plan">
+  <div class="modal-head"><h2>Planifier une sortie</h2><button class="icon-btn" data-close aria-label="Fermer">{{ icon('x', 16) }}</button></div>
+  <div class="modal-body">{{ m.plan_form(templates, suggested_date, default_template, tracks=tracks, projects=projects) }}</div>
+</dialog>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/sorties/sorties.js"></script>{% endblock %}

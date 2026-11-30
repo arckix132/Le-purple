@@ -1,0 +1,92 @@
+{% extends "clients/_base.html" %}
+{% block title %}Relances{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/clients">Clients</a></div>{% endblock %}
+{% block heading %}À faire{% endblock %}
+{% macro row(c, extra='') -%}
+<tr data-id="{{ c.id }}">
+  <td><a href="/clients/{{ c.id }}"><b>{{ c.name }}</b></a><div class="muted small">{{ c.handle or c.platform }} · {{ c.stage_label }}</div></td>
+  <td>{{ c.next_action or '—' }}</td>
+  <td class="nowrap">{% if c.next_action_date %}<span class="badge {{ 'bad' if c.action_status == 'overdue' else 'accent' if c.action_status == 'today' else 'outline' }}">{{ c.next_action_date | date_fr(false) }}</span>{% endif %}</td>
+  <td class="actions">
+    <button type="button" class="btn sm" data-shift="1">+1 j</button>
+    <button type="button" class="btn sm" data-shift="3">+3 j</button>
+    <button type="button" class="btn sm" data-done>{{ icon('check', 13) }} Fait</button>
+  </td>
+</tr>
+{%- endmacro %}
+{% block page %}
+{% set ag = agenda %}
+<div data-page="relances" class="stack">
+{% if not (ag.overdue or ag.today or ag.followups or ag.deliveries or ag.upcoming) %}
+  <div class="card"><div class="empty">{{ icon('check', 28) }}<h3>Rien à faire pour l'instant</h3>
+    <p>Ici s'affichent les actions prévues aujourd'hui ou en retard, les relances à envoyer (3 jours sans réponse après un DM, 2 relances maximum) et les Vitrines à livrer sous 5 jours ouvrés.</p>
+    <a class="btn" href="/clients">Voir le pipeline</a></div></div>
+{% endif %}
+
+{% if ag.overdue or ag.today %}
+<section class="card flush">
+  <header class="card-head"><h2 class="card-title">{{ icon('alert', 16) }} En retard et aujourd'hui</h2><span class="spacer"></span><span class="muted small">{{ ag.overdue | length }} en retard · {{ ag.today | length }} aujourd'hui</span></header>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Contact</th><th>Action</th><th>Prévue le</th><th></th></tr></thead>
+    <tbody>{% for c in ag.overdue %}{{ row(c) }}{% endfor %}{% for c in ag.today %}{{ row(c) }}{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+
+{% if ag.followups %}
+<section class="card flush">
+  <header class="card-head"><h2 class="card-title">{{ icon('send', 16) }} Relances suggérées</h2><span class="spacer"></span><span class="muted small">Règle : « Contacté » sans réponse depuis 3 jours. 2 relances maximum.</span></header>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Contact</th><th>Situation</th><th class="num">Relances</th><th></th></tr></thead>
+    <tbody>
+    {% for c in ag.followups %}{% set fu = c.followup %}
+      <tr data-id="{{ c.id }}">
+        <td><a href="/clients/{{ c.id }}"><b>{{ c.name }}</b></a><div class="muted small">{{ c.handle or c.platform }}</div></td>
+        <td>{{ fu.label }}</td>
+        <td class="num">{{ c.relances }}/2</td>
+        <td class="actions">
+          {% if fu.type == 'relance' %}
+            <button type="button" class="btn sm primary" data-copy-template="{{ fu.template }}">{{ icon('copy', 13) }} Copier la relance {{ fu.number }}</button>
+          {% else %}
+            <button type="button" class="btn sm danger" data-lost>Passer en Perdu</button>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <script type="application/json" id="cl-followup-texts">{{ followup_texts | tojson }}</script>
+</section>
+{% endif %}
+
+{% if ag.deliveries %}
+<section class="card flush">
+  <header class="card-head"><h2 class="card-title">{{ icon('file', 16) }} Vitrines à livrer</h2><span class="spacer"></span><span class="muted small">5 jours ouvrés après le passage en « Gagné », jours fériés exclus</span></header>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Client</th><th>Gagné le</th><th>Échéance</th><th class="num">Reste</th><th></th></tr></thead>
+    <tbody>
+    {% for c in ag.deliveries %}
+      <tr>
+        <td><a href="/clients/{{ c.id }}"><b>{{ c.name }}</b></a><div class="muted small">{{ c.handle }}</div></td>
+        <td>{{ c.won_at | date_fr(false) }}</td>
+        <td>{{ c.deadline | date_long }}</td>
+        <td class="num"><span class="badge {{ 'bad' if c.deadline_left < 0 else 'warn' if c.deadline_left <= 1 else 'accent' }}">{% if c.deadline_left < 0 %}{{ -c.deadline_left }} j de retard{% else %}{{ c.deadline_left }} j ouvré{{ 's' if c.deadline_left > 1 }}{% endif %}</span></td>
+        <td class="actions"><a class="btn sm" href="/clients/{{ c.id }}/audit">{{ icon('pen', 13) }} Audit</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endif %}
+
+{% if ag.upcoming %}
+<section class="card flush">
+  <header class="card-head"><h2 class="card-title">{{ icon('calendar', 16) }} Les 7 prochains jours</h2></header>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Contact</th><th>Action</th><th>Prévue le</th><th></th></tr></thead>
+    <tbody>{% for c in ag.upcoming %}{{ row(c) }}{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+</div>
+{% endblock %}

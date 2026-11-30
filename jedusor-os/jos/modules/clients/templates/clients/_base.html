@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="/static/clients/clients.css">{% endblock %}
+{% block actions %}{% block page_actions %}{% endblock %}<button class="btn primary" type="button" data-open="cl-new" title="Raccourci : N">{{ icon('plus', 16) }} Nouveau prospect</button>{% endblock %}
+{% block content %}
+<nav class="tabs" aria-label="Sections Clients">
+  <a class="tab {% if tab == 'pipeline' %}on{% endif %}" href="/clients">Pipeline</a>
+  <a class="tab {% if tab == 'relances' %}on{% endif %}" href="/clients/relances">Relances{% if todo_count %} <span class="badge {{ 'bad' if todo_late else 'warn' }}">{{ todo_count }}</span>{% endif %}</a>
+  <a class="tab {% if tab == 'modeles' %}on{% endif %}" href="/clients/modeles">Modèles de messages</a>
+  <a class="tab {% if tab == 'mini-audit' %}on{% endif %}" href="/clients/mini-audit">Mini-audit express</a>
+  <a class="tab {% if tab == 'stats' %}on{% endif %}" href="/clients/stats">Stats</a>
+</nav>
+{% block page %}{% endblock %}
+
+<dialog class="modal" id="cl-new">
+  <form id="cl-new-form" autocomplete="off">
+    <div class="modal-head"><h2>Nouveau prospect</h2><button type="button" class="icon-btn" data-close aria-label="Fermer">{{ icon('x') }}</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <label class="field"><span>Nom *</span><input class="input" name="name" required placeholder="Ambrou, Studio Kinetic…"></label>
+        <label class="field"><span>Handle</span><input class="input" name="handle" placeholder="@compte"></label>
+        <label class="field"><span>Plateforme</span><select class="select" name="platform">{% for p in platforms %}<option>{{ p }}</option>{% endfor %}</select></label>
+        <label class="field"><span>Niche</span><input class="input" name="niche" placeholder="Danse, céramique, coaching…"></label>
+        <label class="field"><span>Abonnés</span><input class="input" type="number" min="0" name="followers" placeholder="0"></label>
+        <label class="field"><span>Source</span><select class="select" name="source">{% for s in sources %}<option>{{ s }}</option>{% endfor %}</select></label>
+        <label class="field"><span>Offre visée</span><select class="select" name="offer" data-offer-select>{% for o, v in offers.items() %}<option value="{{ o }}" data-value="{{ v }}">{{ o }}</option>{% endfor %}</select></label>
+        <label class="field"><span>Valeur estimée (€)</span><input class="input" type="number" min="0" step="1" name="value" value="149"></label>
+        <label class="field"><span>Étape</span><select class="select" name="stage">{% for k, l in stages %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></label>
+        <label class="field"><span>Tags</span><input class="input" name="tags" placeholder="séparés par des virgules"></label>
+        <label class="field"><span>Prochaine action</span><input class="input" name="next_action" placeholder="Envoyer le premier DM"></label>
+        <label class="field"><span>Pour le</span><input class="input" type="date" name="next_action_date" value="{{ today_iso }}"></label>
+        <label class="field full"><span>Notes</span><textarea class="textarea" name="notes" placeholder="Ce que tu as remarqué sur le profil, le contexte…"></textarea></label>
+      </div>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn ghost" data-close>Annuler</button><button class="btn primary" type="submit">Créer la fiche</button></div>
+  </form>
+</dialog>
+{% endblock %}
+{% block scripts %}<script src="/static/clients/clients.js"></script>{% endblock %}

@@ -1,0 +1,394 @@
+{% extends "base.html" %}
+{% block title %}Beat Digger{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/beats/beats.css">{% endblock %}
+{% block crumbs %}<div class="crumb">Musique · {{ stats.total }} prod{{ 's' if stats.total != 1 }} dans la bibliothèque</div>{% endblock %}
+{% block heading %}Beat Digger{% endblock %}
+{% block actions %}
+  <label class="btn" title="Importer des fichiers audio (ou glisse-les sur la page)">
+    {{ icon('upload', 15) }} Importer
+    <input type="file" id="bd-file" accept="audio/*,.mp3,.wav,.aif,.aiff,.flac,.m4a" multiple hidden>
+  </label>
+  <button class="btn" type="button" data-open="bd-dl">{{ icon('download', 15) }} Télécharger</button>
+  <button class="btn primary" type="button" id="bd-dig">{{ icon('sparkle', 15) }} {{ 'Creuser encore' if selection and selection['items'] and is_today else 'Lancer le digger' }}</button>
+{% endblock %}
+
+{% block content %}
+{% if not status.ffmpeg %}
+<div class="callout bad bd-gap">{{ icon('alert', 16) }}<div><b>ffmpeg est introuvable.</b> Il sert à convertir les téléchargements et à lire les fichiers pour l'analyse. Installe-le : <code>brew install ffmpeg</code>, puis relance Jédusor OS.</div></div>
+{% endif %}
+
+{# ------------------------------------------------------------------ Sélection du jour #}
+<section class="bd-selection" id="bd-selection" data-day="{{ day }}">
+  <header class="row between bd-sel-head">
+    <div>
+      <h2 class="bd-h2">{% if is_today %}Sélection du {{ day | date_fr(False) }}{% else %}Sélection du {{ day | date_long }}{% endif %}</h2>
+      <div class="muted small bd-sel-meta">
+        {% if selection %}
+          {% if selection.status == 'running' %}<span class="badge info">Recherche en cours</span>{% endif %}
+          {% if selection.status == 'error' %}<span class="badge bad">Échec</span>{% endif %}
+          {{ selection.message or '' }}
+          {% if selection.stats.erreurs %} · <span class="bd-warn">{{ selection.stats.erreurs | length }} source{{ 's' if selection.stats.erreurs|length > 1 }} en erreur</span>{% endif %}
+        {% elif is_today %}
+          Le digger tourne chaque jour à {{ settings.dig_time }}{% if not settings.dig_enabled %} (désactivé dans les réglages){% endif %}.
+        {% else %}
+          Pas de sélection ce jour-là.
+        {% endif %}
+      </div>
+    </div>
+    {% if history %}
+    <select class="select sm bd-day" id="bd-day" aria-label="Historique des sélections">
+      {% if not (history | selectattr('day', 'equalto', day) | list) %}<option value="{{ day }}" selected>{{ day | date_fr }}</option>{% endif %}
+      {% for h in history %}
+        <option value="{{ h.day }}" {% if h.day == day %}selected{% endif %}>{{ h.day | date_fr }} · {{ h.count }} prod{{ 's' if h.count != 1 }}</option>
+      {% endfor %}
+    </select>
+    {% endif %}
+  </header>
+
+  {% if selection and selection['items'] %}
+  <div class="bd-picks">
+    {% for it in selection['items'] %}
+    {% set t = it.track %}
+    <article class="bd-pick {% if it.decision == 'ecartee' %}is-out{% elif it.decision == 'gardee' %}is-kept{% endif %}" data-item="{{ it.id }}" {% if t %}data-track="{{ t.id }}"{% endif %}>
+      <div class="bd-thumb">
+        {% if it.thumbnail %}<img src="{{ it.thumbnail }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}
+        <span class="bd-rank">{{ it.rank }}</span>
+        {% if it.duration %}<span class="bd-dur">{{ it.duration | duration }}</span>{% endif %}
+        {% if t and t.file_exists %}
+          <button class="bd-play" type="button" data-play="{{ t.id }}" aria-label="Écouter">{{ icon('play', 18) }}</button>
+        {% endif %}
+      </div>
+      <div class="bd-pick-body">
+        <a class="bd-pick-title" href="{{ it.url }}" target="_blank" rel="noopener" title="{{ it.title }}">{{ it.title }}</a>
+        <div class="muted small bd-ellipsis">{{ it.channel or 'Chaîne inconnue' }}{% if it.views %} · {{ it.views | compact }} vues{% endif %}{% if it.upload_date %} · {{ it.upload_date | date_fr(False) }}{% endif %}</div>
+        <div class="bd-meta">
+          {% if t and t.bpm %}
+            <span class="badge outline num" title="Confiance {{ (t.bpm_confidence * 100) | round | int }} %">{{ t.bpm | round | int }} BPM</span>
+            {% if t.bpm_alt %}<span class="badge num bd-alt" title="Lecture {{ 'half-time' if t.bpm_alt < t.bpm else 'double-time' }}">{{ t.bpm_alt | round | int }}</span>{% endif %}
+          {% endif %}
+          {% if t and t.camelot %}
+            <span class="badge outline" title="{{ t.key_fr }} · confiance {{ (t.key_confidence * 100) | round | int }} %">{{ t.key_label }}</span>
+            <span class="badge accent num">{{ t.camelot }}</span>
+          {% endif %}
+          {% if not t %}
+            {% if it.job and it.job.status == 'error' %}
+              <span class="badge bad" title="{{ it.job.message }}">Échec du téléchargement</span>
+            {% elif it.job %}
+              <span class="badge info bd-job" data-item-job="{{ it.id }}">{{ it.job.message or 'En file d\'attente' }} {{ (it.job.progress * 100) | round | int }} %</span>
+            {% else %}
+              <span class="badge">Non téléchargée</span>
+            {% endif %}
+          {% elif t.analysis_status == 'pending' %}
+            <span class="badge info">Analyse…</span>
+          {% elif t.analysis_status == 'error' %}
+            <span class="badge warn" title="{{ t.analysis_error }}">Analyse impossible</span>
+          {% endif %}
+        </div>
+        <div class="bd-why" title="{% for r in it.reasons %}{{ r.label }} ({{ '%+g' % r.points }}){{ '\n' if not loop.last }}{% endfor %}">
+          <span class="bd-score num">{{ it.score | round | int }}</span>
+          <span class="bd-ellipsis">{{ it.why or 'Score de base' }}</span>
+        </div>
+        <div class="bd-pick-actions">
+          <button class="btn sm {% if it.decision == 'gardee' %}dark{% endif %}" type="button" data-decide="gardee">{{ icon('check', 14) }} Garder</button>
+          <button class="btn sm ghost" type="button" data-decide="ecartee">{{ icon('x', 14) }} Écarter</button>
+          <span class="spacer"></span>
+          <a class="icon-btn" href="{{ it.url }}" target="_blank" rel="noopener" title="Ouvrir sur YouTube (lien d'achat / licence en description)">{{ icon('youtube', 16) }}</a>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card bd-empty-sel">
+    <div class="empty">
+      {{ icon('disc', 28) }}
+      {% if sources_count == 0 %}
+        <h3>Configure le digger</h3>
+        <p>Chaque matin, le digger cherche les nouvelles prods sur YouTube à partir de tes sources (recherches comme « Ninho type beat » ou chaînes de beatmakers), les note, télécharge les meilleures et les analyse.</p>
+        <button class="btn primary" type="button" data-tab-go="sources">{{ icon('plus', 15) }} Ajouter une source</button>
+      {% elif selection and selection.status == 'running' %}
+        <h3>Recherche en cours</h3>
+        <p>Le digger interroge tes {{ sources_count }} source{{ 's' if sources_count > 1 }}. Les prods apparaissent ici dès que la sélection est prête.</p>
+      {% elif is_today %}
+        <h3>Pas encore de sélection aujourd'hui</h3>
+        <p>{% if settings.dig_enabled %}Elle se lance automatiquement à {{ settings.dig_time }}. Tu peux aussi la lancer tout de suite.{% else %}Le digger automatique est désactivé dans les réglages.{% endif %}</p>
+        <button class="btn primary" type="button" data-dig>{{ icon('sparkle', 15) }} Lancer maintenant</button>
+      {% else %}
+        <h3>Aucune prod retenue ce jour-là</h3>
+        <p><a href="/beats">Revenir à aujourd'hui</a></p>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+  <p class="faint small bd-licence">Les « type beats » YouTube appartiennent à leurs producteurs. Pour sortir un son, achète ou obtiens la licence : le lien est en général dans la description de la vidéo ({{ icon('youtube', 13) }} sur chaque carte).</p>
+</section>
+
+{# ------------------------------------------------------------------ Onglets #}
+<nav class="tabs" id="bd-tabs" role="tablist">
+  <button class="tab on" type="button" data-tab="bibliotheque">Bibliothèque <span class="muted num" id="bd-lib-count">{{ stats.total }}</span></button>
+  <button class="tab" type="button" data-tab="sources">Sources <span class="muted num">{{ sources_count }}</span></button>
+  <button class="tab" type="button" data-tab="telechargements">Téléchargements <span class="badge info hidden num" id="bd-jobs-badge"></span></button>
+  <button class="tab" type="button" data-tab="reglages">Réglages</button>
+</nav>
+
+{# ---------- Bibliothèque #}
+<section class="bd-panel" data-panel="bibliotheque">
+  <div class="bd-filters">
+    <div class="searchbox bd-search">{{ icon('search', 15) }}<input class="input sm" type="search" id="f-q" placeholder="Titre, chaîne, tag…" autocomplete="off"></div>
+    <div class="bd-range" title="Plage BPM">
+      <input class="input sm num" type="number" id="f-bpm-min" placeholder="BPM min" min="40" max="250">
+      <span class="faint">–</span>
+      <input class="input sm num" type="number" id="f-bpm-max" placeholder="max" min="40" max="250">
+    </div>
+    <label class="check small" title="Inclure la lecture half-time / double-time (140 apparaît dans 65–75)"><input type="checkbox" id="f-halftime"> ½×</label>
+    <select class="select sm bd-key" id="f-key" aria-label="Tonalité"><option value="">Toutes tonalités</option></select>
+    <select class="select sm" id="f-origin" aria-label="Source">
+      <option value="">Toutes sources</option>
+      {% for k, v in {'youtube': 'YouTube', 'digger': 'Digger', 'import': 'Import', 'dossier': 'Dossier surveillé'}.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}
+    </select>
+    <select class="select sm" id="f-rating" aria-label="Note minimale">
+      <option value="0">Toutes notes</option>
+      {% for n in range(1, 6) %}<option value="{{ n }}">{{ n }}+ étoile{{ 's' if n > 1 }}</option>{% endfor %}
+    </select>
+    <input class="input sm bd-tag" type="text" id="f-tag" placeholder="Tag" list="bd-tags" autocomplete="off">
+    <datalist id="bd-tags"></datalist>
+  </div>
+  <div class="row bd-filters-2">
+    <div class="seg" id="f-status">
+      <button type="button" class="on" data-v="">Toutes</button>
+      <button type="button" data-v="a_ecouter">À écouter</button>
+      <button type="button" data-v="gardee">Gardées</button>
+      <button type="button" data-v="ecartee">Écartées</button>
+      <button type="button" data-v="utilisee">Utilisées</button>
+    </div>
+    <button class="chip" type="button" id="f-fav">{{ icon('star', 13) }} Favoris</button>
+    <button class="chip hidden" type="button" id="f-compat" title="Afficher les prods dont la tonalité s'enchaîne avec la prod sélectionnée"></button>
+    <button class="btn sm ghost hidden" type="button" id="f-reset">Effacer les filtres</button>
+    <span class="spacer"></span>
+    <span class="muted small num" id="bd-count"></span>
+    <a class="btn sm" id="bd-csv" href="/api/beats/export.csv">{{ icon('file', 14) }} CSV</a>
+    <button class="btn sm" type="button" id="bd-export-fav">{{ icon('copy', 14) }} Copier les favoris</button>
+    <button class="btn sm" type="button" data-open="bd-scan">{{ icon('folder', 14) }} Dossier</button>
+  </div>
+
+  <div class="split bd-split">
+    <div class="card flush bd-lib">
+      <div class="table-wrap bd-table-wrap">
+        <table class="table bd-table" id="bd-table">
+          <thead><tr>
+            <th class="bd-c-play"></th>
+            <th data-sort="text">Titre</th>
+            <th data-sort="num" class="num">BPM</th>
+            <th data-sort="text">Tonalité</th>
+            <th data-sort="text">Cam.</th>
+            <th data-sort="num" class="num">Durée</th>
+            <th data-sort="num" class="num" title="Loudness intégrée (LUFS)">LUFS</th>
+            <th data-sort="num" class="num" title="Énergie 0–100">Én.</th>
+            <th data-sort="num">Note</th>
+            <th data-sort="text">Statut</th>
+            <th data-sort="text">Ajoutée</th>
+            <th class="actions"></th>
+          </tr></thead>
+          <tbody id="bd-rows"><tr><td colspan="12"><div class="skeleton" style="height:14px"></div></td></tr></tbody>
+        </table>
+      </div>
+      <div class="empty hidden" id="bd-lib-empty">
+        {{ icon('wave', 28) }}
+        <h3>Bibliothèque vide</h3>
+        <p>Télécharge des prods depuis YouTube, lance le digger, importe tes fichiers ou indique un dossier à surveiller (ex : ~/Music/Prods). Chaque prod est analysée : BPM, tonalité, Camelot.</p>
+        <div class="row" style="justify-content:center">
+          <button class="btn primary" type="button" data-open="bd-dl">{{ icon('download', 15) }} Télécharger</button>
+          <button class="btn" type="button" data-open="bd-scan">{{ icon('folder', 15) }} Ajouter un dossier</button>
+        </div>
+      </div>
+      <div class="empty hidden" id="bd-lib-nomatch"><h3>Aucune prod ne correspond</h3><p>Élargis la plage BPM ou retire un filtre.</p></div>
+      <div class="bd-keys faint small">
+        <span><kbd>espace</kbd> lecture</span><span><kbd>J</kbd><kbd>K</kbd> précédente / suivante</span><span><kbd>F</kbd> favori</span><span><kbd>1</kbd>–<kbd>5</kbd> note</span><span><kbd>X</kbd> écarter</span><span><kbd>G</kbd> garder</span>
+      </div>
+    </div>
+    <aside class="card bd-detail" id="bd-detail">
+      <div class="muted small bd-detail-empty">Sélectionne une prod pour voir son analyse, sa forme d'onde et les tonalités compatibles.</div>
+    </aside>
+  </div>
+</section>
+
+{# ---------- Sources #}
+<section class="bd-panel hidden" data-panel="sources">
+  <div class="split">
+    <div class="stack">
+      <div class="card flush">
+        <header class="card-head"><h2 class="card-title">{{ icon('search', 15) }} Sources du digger</h2></header>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Type</th><th>Source</th><th title="Bonus de score pour cette chaîne">Favorite</th><th>Active</th><th>Dernier passage</th><th class="actions"></th></tr></thead>
+            <tbody id="bd-sources"></tbody>
+          </table>
+        </div>
+        <div class="empty hidden" id="bd-sources-empty"><h3>Aucune source</h3><p>Ajoute une recherche YouTube (« Jul type beat », « dark trap type beat 2026 ») ou l'URL de la chaîne d'un beatmaker que tu suis.</p></div>
+      </div>
+      <div class="card flush">
+        <header class="card-head"><h2 class="card-title">{{ icon('calendar', 15) }} Historique des sélections</h2></header>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Jour</th><th class="num">Prods</th><th class="num">Gardées</th><th class="num">Écartées</th><th>Résumé</th></tr></thead>
+            <tbody>
+            {% for h in history %}
+              <tr class="clickable" data-href="/beats?day={{ h.day }}"><td class="nowrap">{{ h.day | date_long }}</td><td class="num">{{ h.count }}</td><td class="num">{{ h.kept or 0 }}</td><td class="num">{{ h.dismissed or 0 }}</td><td class="muted small">{{ h.message or '' }}</td></tr>
+            {% else %}
+              <tr><td colspan="5" class="muted small">Les sélections passées apparaîtront ici.</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <form class="card stack" id="bd-source-form" autocomplete="off">
+      <h2 class="card-title">{{ icon('plus', 15) }} Ajouter une source</h2>
+      <div class="seg" id="bd-source-kind">
+        <button type="button" class="on" data-v="query">Recherche</button>
+        <button type="button" data-v="channel">Chaîne</button>
+      </div>
+      <input type="hidden" name="kind" value="query">
+      <label class="field"><span id="bd-source-label">Recherche YouTube</span>
+        <input class="input" name="value" required placeholder="Ninho type beat">
+        <small id="bd-source-hint">Les vidéos les plus récentes pour cette recherche.</small>
+      </label>
+      <label class="field"><span>Nom affiché <span class="faint">(optionnel)</span></span><input class="input" name="label" placeholder="Ninho"></label>
+      <label class="check"><input type="checkbox" name="favorite"> Chaîne favorite (+15 au score)</label>
+      <button class="btn primary" type="submit">Ajouter</button>
+      <p class="muted small" style="margin:0">Le score combine fraîcheur, vues par jour, tes mots-clés, les chaînes favorites, tes cibles BPM / tonalité, et pénalise une chaîne trop présente.</p>
+    </form>
+  </div>
+</section>
+
+{# ---------- Téléchargements #}
+<section class="bd-panel hidden" data-panel="telechargements">
+  <div class="split">
+    <div class="stack">
+      <div class="card flush">
+        <header class="card-head">
+          <h2 class="card-title">{{ icon('download', 15) }} File d'attente</h2>
+          <span class="spacer"></span>
+          <button class="btn sm ghost" type="button" id="bd-jobs-clear">Vider l'historique</button>
+        </header>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Élément</th><th>État</th><th style="width:28%">Progression</th><th>Ajouté</th><th class="actions"></th></tr></thead>
+            <tbody id="bd-jobs"></tbody>
+          </table>
+        </div>
+        <div class="empty hidden" id="bd-jobs-empty"><h3>Rien en cours</h3><p>Les téléchargements YouTube et les analyses apparaissent ici avec leur progression.</p></div>
+      </div>
+      <div class="card flush">
+        <header class="card-head"><h2 class="card-title">{{ icon('folder', 15) }} Dossiers surveillés</h2><span class="spacer"></span><button class="btn sm" type="button" data-open="bd-scan">{{ icon('plus', 14) }} Ajouter</button></header>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Dossier</th><th class="num">Prods</th><th>Dernier scan</th><th class="actions"></th></tr></thead><tbody id="bd-folders"></tbody></table></div>
+      </div>
+    </div>
+    <form class="card stack" id="bd-dl-inline" autocomplete="off">
+      <h2 class="card-title">{{ icon('youtube', 15) }} Depuis YouTube</h2>
+      <label class="field"><span>Liens</span><textarea class="textarea mono small" name="urls" rows="5" placeholder="https://www.youtube.com/watch?v=…&#10;https://www.youtube.com/playlist?list=…"></textarea><small>Un ou plusieurs liens : vidéos ou playlists entières.</small></label>
+      <label class="field"><span>Format</span>
+        <select class="select" name="format"><option value="mp3" {% if settings.audio_format == 'mp3' %}selected{% endif %}>MP3 320 kb/s</option><option value="wav" {% if settings.audio_format == 'wav' %}selected{% endif %}>WAV</option></select>
+      </label>
+      <button class="btn primary" type="submit">{{ icon('download', 15) }} Ajouter à la file</button>
+    </form>
+  </div>
+</section>
+
+{# ---------- Réglages #}
+<section class="bd-panel hidden" data-panel="reglages">
+  <form class="stack" id="bd-settings" autocomplete="off">
+    <div class="grid grid-2">
+      <div class="card">
+        <header class="card-head"><h2 class="card-title">{{ icon('wave', 15) }} Analyse et fichiers</h2></header>
+        <div class="form-grid">
+          <label class="field"><span>Format des téléchargements</span><select class="select" name="audio_format"><option value="mp3">MP3 320 kb/s</option><option value="wav">WAV</option></select></label>
+          <label class="field"><span>Durée analysée (s)</span><input class="input num" type="number" name="analysis_seconds" min="15" max="600"><small>Extrait central : plus long = plus précis, plus lent.</small></label>
+          <label class="field"><span>BPM minimum</span><input class="input num" type="number" name="bpm_min" min="40" max="240"></label>
+          <label class="field"><span>BPM maximum</span><input class="input num" type="number" name="bpm_max" min="40" max="240"><small>Un tempo détecté hors plage est doublé ou divisé par deux.</small></label>
+          <label class="field full"><span>Dossier d'export des favoris</span><input class="input" name="export_dir" placeholder="{{ status.exports }}"></label>
+        </div>
+        <hr class="divider">
+        <dl class="kv small">
+          <dt>Bibliothèque</dt><dd><code>{{ status.library }}</code> <button class="icon-btn" type="button" data-copy="{{ status.library }}" title="Copier le chemin">{{ icon('copy', 14) }}</button></dd>
+          <dt>ffmpeg</dt><dd>{% if status.ffmpeg %}<code>{{ status.ffmpeg }}</code>{% else %}<span class="badge bad">absent</span> <code>brew install ffmpeg</code>{% endif %}</dd>
+          <dt>yt-dlp</dt><dd>{% if status.ytdlp %}{{ status.ytdlp }} <span class="faint">· à mettre à jour si YouTube bloque : <code>pip install -U yt-dlp</code></span>{% else %}<span class="badge bad">absent</span> <code>pip install yt-dlp</code>{% endif %}</dd>
+          <dt>Tâches de fond</dt><dd>{% if status.threads.get('worker') %}<span class="badge good">actives</span>{% else %}<span class="badge warn">arrêtées</span> <span class="faint">(JOS_SCHEDULER=0)</span>{% endif %}</dd>
+        </dl>
+      </div>
+      <div class="card">
+        <header class="card-head"><h2 class="card-title">{{ icon('sparkle', 15) }} Digger quotidien</h2></header>
+        <div class="form-grid">
+          <label class="check full"><input type="checkbox" name="dig_enabled"> Sélection automatique chaque jour</label>
+          <label class="field"><span>Heure</span><input class="input num" type="time" name="dig_time"></label>
+          <label class="field"><span>Prods par jour</span><input class="input num" type="number" name="dig_count" min="1" max="50"></label>
+          <label class="field"><span>Durée min (s)</span><input class="input num" type="number" name="dig_min_duration" min="0"></label>
+          <label class="field"><span>Durée max (s)</span><input class="input num" type="number" name="dig_max_duration" min="0"></label>
+          <label class="field"><span>Résultats examinés par source</span><input class="input num" type="number" name="dig_per_source" min="3" max="50"></label>
+          <label class="field"><span>Max par chaîne et par jour</span><input class="input num" type="number" name="dig_max_per_channel" min="1" max="10"></label>
+          <label class="field"><span>BPM cible min</span><input class="input num" type="number" name="target_bpm_min" min="40" max="240" placeholder="—"></label>
+          <label class="field"><span>BPM cible max</span><input class="input num" type="number" name="target_bpm_max" min="40" max="240" placeholder="—"></label>
+          <label class="field full"><span>Tonalités cibles</span><input class="input" name="target_keys" placeholder="8A, 9A ou Am, Em"><small>Bonus si la tonalité correspond (ou est compatible sur la roue Camelot).</small></label>
+          <label class="field full"><span>Mots-clés bonus</span><input class="input" name="bonus_keywords" placeholder="dark, piano, guitare, mélancolique"></label>
+          <label class="field full"><span>Mots exclus</span><textarea class="textarea small" name="exclude_words" rows="2"></textarea><small>Séparés par des virgules. Un titre qui en contient un est ignoré.</small></label>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <header class="card-head"><h2 class="card-title">{{ icon('clock', 15) }} Lancer le digger même app fermée</h2></header>
+      <p class="muted small" style="margin:0 0 10px">Un LaunchAgent macOS lance <code>python -m jos.modules.beats.cli dig</code> chaque jour à l'heure choisie. Dans le Terminal, depuis le dossier de Jédusor OS :</p>
+      <div class="row"><code class="bd-cmd">bash jos/modules/beats/launchd/install_daily.sh {{ settings.dig_time }}</code><button class="btn sm" type="button" data-copy="bash jos/modules/beats/launchd/install_daily.sh {{ settings.dig_time }}">{{ icon('copy', 14) }} Copier</button></div>
+    </div>
+    <div class="row"><button class="btn primary" type="submit">Enregistrer</button><span class="muted small" id="bd-settings-msg"></span></div>
+  </form>
+</section>
+
+{# ------------------------------------------------------------------ Lecteur #}
+<div class="bd-player hidden" id="bd-player">
+  <button class="bd-player-btn" type="button" id="bd-pp" aria-label="Lecture / pause">{{ icon('play', 18) }}</button>
+  <div class="bd-player-info">
+    <b class="bd-ellipsis" id="bd-p-title"></b>
+    <span class="muted small bd-ellipsis" id="bd-p-sub"></span>
+  </div>
+  <span class="num small muted bd-p-time" id="bd-p-time">0:00</span>
+  <canvas class="bd-wave" id="bd-p-wave" height="44"></canvas>
+  <span class="num small muted bd-p-time" id="bd-p-dur">0:00</span>
+  <button class="icon-btn" type="button" id="bd-p-fav" title="Favori (F)">{{ icon('star', 16) }}</button>
+  <audio id="bd-audio" preload="none"></audio>
+</div>
+
+{# ------------------------------------------------------------------ Dialogs #}
+<dialog class="modal" id="bd-dl">
+  <form id="bd-dl-form" autocomplete="off">
+    <header class="modal-head"><h2>Télécharger depuis YouTube</h2><button class="icon-btn" type="button" data-close aria-label="Fermer">{{ icon('x') }}</button></header>
+    <div class="modal-body stack">
+      <label class="field"><span>Liens</span><textarea class="textarea mono small" name="urls" rows="6" required placeholder="Colle une ou plusieurs URL (vidéos ou playlists), une par ligne"></textarea></label>
+      <label class="field"><span>Format</span><select class="select" name="format"><option value="mp3" {% if settings.audio_format == 'mp3' %}selected{% endif %}>MP3 320 kb/s</option><option value="wav" {% if settings.audio_format == 'wav' %}selected{% endif %}>WAV</option></select></label>
+      <p class="muted small" style="margin:0">Chaque prod est convertie, analysée (BPM, tonalité) puis renommée « Titre [140 BPM] [Am] ». Pour l'utiliser dans un son, il faut la licence du producteur.</p>
+    </div>
+    <footer class="modal-foot"><button class="btn ghost" type="button" data-close>Annuler</button><button class="btn primary" type="submit">Ajouter à la file</button></footer>
+  </form>
+</dialog>
+
+<dialog class="modal" id="bd-scan">
+  <form id="bd-scan-form" autocomplete="off">
+    <header class="modal-head"><h2>Ajouter un dossier</h2><button class="icon-btn" type="button" data-close aria-label="Fermer">{{ icon('x') }}</button></header>
+    <div class="modal-body stack">
+      <label class="field"><span>Chemin du dossier</span><input class="input mono" name="path" required placeholder="~/Music/Prods"><small>Astuce : dans le Finder, clic droit sur le dossier en maintenant Option, puis « Copier … en tant que nom de chemin ».</small></label>
+      <label class="check"><input type="checkbox" name="watch" checked> Surveiller ce dossier</label>
+      <p class="muted small" style="margin:0">Surveillé : les fichiers restent où ils sont, l'app les référence et ajoute les nouveaux automatiquement. Sinon, ils sont copiés une fois dans la bibliothèque.</p>
+    </div>
+    <footer class="modal-foot"><button class="btn ghost" type="button" data-close>Annuler</button><button class="btn primary" type="submit">Scanner</button></footer>
+  </form>
+</dialog>
+
+<dialog class="modal" id="bd-del">
+  <header class="modal-head"><h2>Retirer la prod</h2><button class="icon-btn" type="button" data-close aria-label="Fermer">{{ icon('x') }}</button></header>
+  <div class="modal-body"><p style="margin:0" id="bd-del-text"></p><label class="check" style="margin-top:12px" id="bd-del-file-wrap"><input type="checkbox" id="bd-del-file"> Supprimer aussi le fichier</label></div>
+  <footer class="modal-foot"><button class="btn ghost" type="button" data-close>Annuler</button><button class="btn danger" type="button" id="bd-del-go">Retirer</button></footer>
+</dialog>
+
+<div class="bd-drop hidden" id="bd-drop"><div>{{ icon('upload', 28) }}<b>Dépose tes fichiers audio</b><span class="muted">Ils seront copiés dans la bibliothèque et analysés</span></div></div>
+<script id="bd-boot" type="application/json">{{ boot | safe }}</script>
+{% endblock %}
+{% block scripts %}<script src="/static/beats/beats.js"></script>{% endblock %}

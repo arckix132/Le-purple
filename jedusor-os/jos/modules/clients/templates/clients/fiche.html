@@ -1,0 +1,147 @@
+{% extends "clients/_base.html" %}
+{% block title %}{{ c.name }}{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/clients">Clients</a> / {{ c.stage_label }}</div>{% endblock %}
+{% block heading %}{{ c.name }}{% endblock %}
+{% block page_actions %}
+<a class="btn" href="/clients/mini-audit?contact={{ c.id }}">{{ icon('target', 15) }} Mini-audit</a>
+<a class="btn" href="/clients/{{ c.id }}/audit">{{ icon('pen', 15) }} Audit et livrable</a>
+<a class="btn dark" href="/clients/{{ c.id }}/devis" title="{{ 'Ouvre le module Factures avec le devis pré-rempli' if factures else 'Ouvre /factures avec les infos du client en paramètres' }}">{{ icon('invoice', 15) }} Créer le devis</a>
+{% endblock %}
+{% block page %}
+<div data-page="fiche" data-id="{{ c.id }}">
+<div class="cl-head">
+  <span class="avatar">{{ c.initials }}</span>
+  <div class="cl-head-text">
+    <div class="row" style="gap:8px"><b style="font-size:16px">{{ c.name }}</b>
+      <span class="badge {{ 'good' if c.stage in ['gagne','livre'] else 'bad' if c.stage == 'perdu' else 'accent' }}" id="cl-stage-badge">{{ c.stage_label }}</span>
+      {% if c.beta %}<span class="badge outline">Client bêta</span>{% endif %}
+      {% if c.is_example %}<span class="badge info">Exemple</span>{% endif %}
+    </div>
+    <div class="muted">{% if c.handle %}{{ c.handle }} · {% endif %}{{ c.platform }}{% if c.followers %} · {{ c.followers | num }} abonnés{% endif %}{% if c.niche %} · {{ c.niche }}{% endif %}</div>
+  </div>
+</div>
+
+<div class="split">
+  <div class="stack">
+    <section class="card">
+      <header class="card-head"><h2 class="card-title">{{ icon('user', 16) }} Fiche</h2><span class="spacer"></span><span class="save-state" id="cl-save-state">Enregistrement automatique</span></header>
+      <form id="cl-form" class="form-grid" autocomplete="off">
+        <label class="field"><span>Nom</span><input class="input" name="name" value="{{ c.name }}" required></label>
+        <label class="field"><span>Prénom (pour les messages)</span><input class="input" name="first_name" value="{{ c.first_name }}" placeholder="{{ c.prenom }}"></label>
+        <label class="field"><span>Handle</span><input class="input" name="handle" value="{{ c.handle }}" placeholder="@compte"></label>
+        <label class="field"><span>Plateforme</span><select class="select" name="platform">{% for p in platforms %}<option {{ 'selected' if p == c.platform }}>{{ p }}</option>{% endfor %}</select></label>
+        <label class="field"><span>Niche</span><input class="input" name="niche" value="{{ c.niche }}"></label>
+        <label class="field"><span>Abonnés</span><input class="input" type="number" min="0" name="followers" value="{{ c.followers }}"></label>
+        <label class="field"><span>Source</span><select class="select" name="source">{% for s in sources %}<option {{ 'selected' if s == c.source }}>{{ s }}</option>{% endfor %}{% if c.source not in sources %}<option selected>{{ c.source }}</option>{% endif %}</select></label>
+        <label class="field"><span>E-mail</span><input class="input" type="email" name="email" value="{{ c.email }}"></label>
+        <label class="field"><span>Offre visée</span><select class="select" name="offer">{% for o in offers %}<option {{ 'selected' if o == c.offer }}>{{ o }}</option>{% endfor %}{% if c.offer not in offers %}<option selected>{{ c.offer }}</option>{% endif %}</select></label>
+        <label class="field"><span>Valeur estimée (€)</span><input class="input" type="number" min="0" step="1" name="value" value="{{ '%g' % c.value }}"></label>
+        <label class="field full"><span>Point fort <small>· bout de phrase utilisé dans les messages</small></span><input class="input" name="strength" value="{{ c.strength }}" placeholder="ton Reel à 267K vues sur les tenues assorties"></label>
+        <label class="field full"><span>Problème principal <small>· idem</small></span><input class="input" name="problem" value="{{ c.problem }}" placeholder="ta bio ne dit pas ce qu'on trouve sur ton compte"></label>
+        <label class="field full"><span>Tags</span><input class="input" name="tags" value="{{ c.tags }}" placeholder="séparés par des virgules"></label>
+        <label class="field full"><span>Notes</span><textarea class="textarea" name="notes" rows="4">{{ c.notes }}</textarea></label>
+        {% if c.stage == 'perdu' %}<label class="field full"><span>Raison de la perte</span><input class="input" name="lost_reason" value="{{ c.lost_reason }}" placeholder="Pas de réponse, budget, timing…"></label>{% endif %}
+      </form>
+    </section>
+
+    <section class="card">
+      <header class="card-head"><h2 class="card-title">{{ icon('clock', 16) }} Historique</h2><span class="spacer"></span><span class="muted small">{{ c.events | length }} interaction{{ 's' if c.events | length > 1 }}</span></header>
+      <form id="cl-event-form" autocomplete="off">
+        <div class="quick-kinds" role="radiogroup" aria-label="Type d'interaction">
+          {% for k in manual_kinds %}<button type="button" class="chip {{ 'on' if loop.first }}" data-kind="{{ k }}">{{ kinds[k] }}</button>{% endfor %}
+        </div>
+        <input type="hidden" name="kind" value="{{ manual_kinds[0] }}">
+        <div class="row" style="align-items:flex-start">
+          <textarea class="textarea" name="detail" rows="2" style="flex:1;min-height:38px" placeholder="Détail (facultatif) : ce qui a été dit, la réponse…"></textarea>
+          <input class="input" type="date" name="at" value="{{ today_iso }}" style="width:150px" aria-label="Date">
+          <button class="btn" type="submit">Ajouter</button>
+        </div>
+        {% if c.relances >= 2 %}<p class="hint" style="margin:6px 0 0">2 relances déjà envoyées : le bouton Relance est bloqué. Pas de harcèlement.</p>{% endif %}
+      </form>
+      <hr class="divider">
+      <ul class="timeline" id="cl-timeline">
+        {% for e in c.events %}
+        <li class="k-{{ e.kind }}" data-id="{{ e.id }}">
+          <span class="tl-dot"></span>
+          <div><div class="tl-label">{{ e.label }}</div>{% if e.detail %}<div class="tl-detail">{{ e.detail }}</div>{% endif %}</div>
+          <div class="row" style="gap:4px;align-items:flex-start"><span class="tl-time">{{ e.created_at | date_fr(false) }} · {{ e.created_at[11:16] }}</span><button type="button" class="icon-btn tl-del" data-del-event="{{ e.id }}" aria-label="Supprimer" style="width:22px;height:22px">{{ icon('x', 13) }}</button></div>
+        </li>
+        {% else %}
+        <li class="muted small">Aucune interaction.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <header class="card-head"><h2 class="card-title">{{ icon('kanban', 16) }} Étape</h2><span class="spacer"></span><span class="muted small">{{ (c.probability * 100) | round | int }} % de chances</span></header>
+      <div class="stepper {{ 'lost' if c.stage == 'perdu' }}" aria-hidden="true">
+        {% for k, l in stages[:7] %}<button type="button" title="{{ l }}" data-stage="{{ k }}" class="{{ 'done' if (c.stage != 'perdu' and stage_index[k] <= stage_index[c.stage]) or (c.stage == 'perdu' and stage_index[k] <= c.max_stage) }}"></button>{% endfor %}
+      </div>
+      <select class="select" id="cl-stage" aria-label="Étape">{% for k, l in stages %}<option value="{{ k }}" {{ 'selected' if k == c.stage }}>{{ l }}</option>{% endfor %}</select>
+      {% set fu = c.followup %}
+      {% if fu %}
+        <div class="callout {{ 'warn' if fu.type == 'relance' else 'bad' if fu.type == 'stop' else '' }}" style="margin-top:10px">{{ icon('alert' if fu.type != 'wait' else 'clock', 16) }}
+          <div><b>{{ fu.label }}</b><br><span class="small">{{ c.relances }}/2 relance{{ 's' if c.relances > 1 }} envoyée{{ 's' if c.relances > 1 }}.</span>
+          {% if fu.type == 'relance' %}<div style="margin-top:6px"><button type="button" class="btn sm" data-use-template="{{ fu.template }}">Préparer la relance {{ fu.number }}</button></div>{% endif %}
+          {% if fu.type == 'stop' %}<div style="margin-top:6px"><button type="button" class="btn sm danger" data-move="perdu">Passer en Perdu</button></div>{% endif %}
+          </div>
+        </div>
+      {% endif %}
+      {% if c.deadline %}
+        <div class="callout {{ 'bad' if c.deadline_left < 0 else 'warn' if c.deadline_left <= 1 else '' }}" style="margin-top:10px">{{ icon('calendar', 16) }}
+          <div>Livraison au plus tard le <b>{{ c.deadline | date_long }}</b><br><span class="small">{% if c.deadline_left < 0 %}En retard de {{ -c.deadline_left }} jour{{ 's' if c.deadline_left < -1 }} ouvré{{ 's' if c.deadline_left < -1 }}.{% else %}Encore {{ c.deadline_left }} jour{{ 's' if c.deadline_left > 1 }} ouvré{{ 's' if c.deadline_left > 1 }}.{% endif %}</span></div>
+        </div>
+      {% endif %}
+      <hr class="divider">
+      <form id="cl-next-form" class="stack" style="gap:8px" autocomplete="off">
+        <label class="field"><span>Prochaine action</span><input class="input" name="next_action" value="{{ c.next_action }}" placeholder="Relancer, envoyer l'audit…"></label>
+        <div class="row" style="gap:6px">
+          <input class="input" type="date" name="next_action_date" value="{{ c.next_action_date or '' }}" style="flex:1" aria-label="Date de la prochaine action">
+          <button type="button" class="btn sm" data-shift="1">+1 j</button>
+          <button type="button" class="btn sm" data-shift="3">+3 j</button>
+        </div>
+        <div class="row" style="gap:6px">
+          <button class="btn sm primary" type="submit">Enregistrer</button>
+          {% if c.next_action %}<button type="button" class="btn sm ghost" data-action-done>{{ icon('check', 14) }} Fait</button>{% endif %}
+          {% if c.action_status == 'overdue' %}<span class="badge bad">En retard</span>{% elif c.action_status == 'today' %}<span class="badge accent">Aujourd'hui</span>{% endif %}
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <header class="card-head"><h2 class="card-title">{{ icon('send', 16) }} Messages</h2><span class="spacer"></span><a class="small link" href="/clients/modeles?contact={{ c.id }}">Tous les modèles</a></header>
+      <select class="select" id="cl-tpl" aria-label="Modèle">
+        {% for g in groups %}<optgroup label="{{ g }}">{% for t in templates if t.group == g %}<option value="{{ t.key }}" {{ 'selected' if t.key == suggested }}>{{ t.label }}{% if t.channel == 'E-mail' %} (e-mail){% endif %}</option>{% endfor %}</optgroup>{% endfor %}
+      </select>
+      <textarea class="textarea msg-preview" id="cl-tpl-text" style="margin-top:8px" aria-label="Aperçu du message"></textarea>
+      <div class="callout warn var-missing hidden" id="cl-tpl-missing">{{ icon('alert', 16) }}<span></span></div>
+      <div class="row" style="margin-top:8px"><button type="button" class="btn primary" id="cl-tpl-copy">{{ icon('copy', 15) }} Copier</button><span class="muted small">Copier ajoute « DM copié » à l'historique.</span></div>
+      <script type="application/json" id="cl-templates">{{ templates | tojson }}</script>
+    </section>
+
+    <section class="card">
+      <header class="card-head"><h2 class="card-title">{{ icon('target', 16) }} Audit Vitrine</h2><span class="spacer"></span><span class="muted small">{{ audit_completion }} % rempli</span></header>
+      <div class="progress {{ 'good' if audit_completion == 100 }}"><i style="width:{{ audit_completion }}%"></i></div>
+      {% if audit_avg is not none %}<div class="mini-radar" style="margin-top:10px">{{ radar }}</div><p class="muted small" style="text-align:center;margin:4px 0 0">Moyenne {{ audit_avg | num(1) }}/10</p>{% endif %}
+      <div class="row" style="margin-top:12px">
+        <a class="btn sm" href="/clients/{{ c.id }}/audit">{{ icon('pen', 14) }} Éditer</a>
+        <a class="btn sm" href="/clients/{{ c.id }}/livrable" target="_blank">{{ icon('file', 14) }} Livrable PDF</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <header class="card-head"><h2 class="card-title">{{ icon('check', 16) }} Checklist de livraison</h2></header>
+      <div class="check-list" id="cl-checklist">
+        {% for k, label in checklist %}
+        <label class="check {{ 'done' if audit_data.checklist[k] }}"><input type="checkbox" data-check="{{ k }}" {{ 'checked' if audit_data.checklist[k] }}><span>{{ label }}</span></label>
+        {% endfor %}
+      </div>
+    </section>
+
+    <button type="button" class="btn ghost danger sm" id="cl-delete" style="align-self:flex-start">{{ icon('trash', 14) }} Supprimer la fiche</button>
+  </div>
+</div>
+</div>
+{% endblock %}

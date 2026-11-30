@@ -1,0 +1,88 @@
+{% macro subnav(sub) -%}
+<nav class="tabs s-nav no-print" aria-label="Sections du module Sorties">
+  {% for key, href, label, ico in [
+      ('dashboard', '/sorties', 'Tableau de bord', 'grid'),
+      ('catalogue', '/sorties/catalogue', 'Catalogue', 'disc'),
+      ('plans', '/sorties/plans', 'Plans de sortie', 'calendar'),
+      ('modeles', '/sorties/modeles', 'Modèles', 'list'),
+      ('licences', '/sorties/licences', 'Licences', 'file'),
+      ('epk', '/sorties/epk', 'Kit presse', 'user')] %}
+    <a class="tab {% if sub == key %}on{% endif %}" href="{{ href }}">{{ icon(ico, 15) }}{{ label }}</a>
+  {% endfor %}
+</nav>
+{%- endmacro %}
+
+{% macro status_badge(status, label) -%}
+{% set tone = {'idee': 'outline', 'ecriture': '', 'enregistre': 'info', 'mixe': 'info', 'masterise': 'accent', 'sorti': 'good'} %}
+<span class="badge {{ tone.get(status, '') }}">{{ label }}</span>
+{%- endmacro %}
+
+{% macro state_badge(state) -%}
+{% set map = {'done': ('good', 'Fait'), 'late': ('bad', 'En retard'), 'today': ('warn', "Aujourd'hui"), 'doing': ('accent', 'En cours'), 'skipped': ('outline', 'Ignorée'), 'todo': ('', 'À faire')} %}
+{% set m = map.get(state, ('', state)) %}
+<span class="badge {{ m[0] }}">{{ m[1] }}</span>
+{%- endmacro %}
+
+{% macro task_row(t, show_plan=false, editable=true) -%}
+<li class="s-task {{ t.state }}" data-task="{{ t.id }}">
+  <label class="check" title="Marquer comme fait"><input type="checkbox" data-task-done="{{ t.id }}" {% if t.status == 'fait' %}checked{% endif %} {% if t.status == 'ignore' %}disabled{% endif %}></label>
+  <div style="min-width:0">
+    <div class="s-task-title">{% if editable %}<button type="button" data-task-edit="{{ t.id }}">{{ t.title }}</button>{% else %}{{ t.title }}{% endif %}</div>
+    <div class="s-task-meta">
+      <span class="s-j">{{ t.jlabel }}</span>
+      <span>{{ t.category }}</span>
+      {% if show_plan %}<a class="s-muted-link" href="/sorties/plans/{{ t.plan_id }}">{{ t.plan_title }}</a>{% endif %}
+      {% if t.state in ('late', 'today', 'doing', 'skipped') %}{{ state_badge(t.state) }}{% endif %}
+    </div>
+    {% if t.note and not show_plan %}<div class="s-task-note">{{ t.note }}</div>{% endif %}
+  </div>
+  <div class="s-task-side"><b>{{ t.due_date | date_fr(false) }}</b>{% if t.span_days > 1 %}{{ t.span_days }} j{% endif %}</div>
+</li>
+{%- endmacro %}
+
+{% macro plan_form(templates, suggested_date, default_template, track_id=none, project_id=none, tracks=none, projects=none, preselect_track=none) -%}
+<form class="stack" data-plan-form>
+  {% if track_id %}<input type="hidden" name="track_id" value="{{ track_id }}">{% endif %}
+  {% if project_id %}<input type="hidden" name="project_id" value="{{ project_id }}">{% endif %}
+  {% if tracks is not none %}
+  <label class="field"><span>Morceau ou projet</span>
+    <select class="select" name="subject" required>
+      <option value="">Choisir…</option>
+      <optgroup label="Morceaux">
+        {% for t in tracks %}<option value="t{{ t.id }}" {% if preselect_track == t.id %}selected{% endif %}>{{ t.title }} — {{ t.status_label }}</option>{% endfor %}
+      </optgroup>
+      {% if projects %}<optgroup label="Projets">
+        {% for p in projects %}<option value="p{{ p.id }}">{{ p.title }} ({{ p.kind_label }})</option>{% endfor %}
+      </optgroup>{% endif %}
+    </select>
+  </label>
+  {% endif %}
+  <div class="form-grid">
+    <label class="field"><span>Date de sortie</span>
+      <input class="input" type="date" name="release_date" value="{{ suggested_date.isoformat() }}" required>
+      <small data-date-label>Vendredi conseillé.</small>
+    </label>
+    <label class="field"><span>Modèle de plan</span>
+      <select class="select" name="template_id">
+        {% for tp in templates %}<option value="{{ tp.id }}" {% if tp.id == default_template %}selected{% endif %}>{{ tp.name }} ({{ tp.task_count }} tâches)</option>{% endfor %}
+      </select>
+      <small><a class="s-muted-link" href="/sorties/modeles">Modifier les modèles</a></small>
+    </label>
+  </div>
+  <div data-plan-warnings class="stack" style="gap:8px"></div>
+  <div class="row">
+    <button class="btn primary" type="submit">{{ icon('calendar', 15) }} Générer le rétroplanning</button>
+  </div>
+</form>
+{%- endmacro %}
+
+{% macro progress_bar(pr) -%}
+<div class="s-progress-line">
+  <div class="progress {% if pr.pct == 100 %}good{% endif %}"><i style="width: {{ pr.pct }}%"></i></div>
+  <span><b>{{ pr.pct }} %</b> · {{ pr.done }}/{{ pr.total }}{% if pr.late %} · <span style="color:var(--bad)">{{ pr.late }} en retard</span>{% endif %}</span>
+</div>
+{%- endmacro %}
+
+{% macro days_label(n) -%}
+{% if n == 0 %}Jour J{% elif n > 0 %}J-{{ n }}{% else %}J+{{ -n }}{% endif %}
+{%- endmacro %}

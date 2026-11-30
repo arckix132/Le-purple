@@ -1,0 +1,37 @@
+{% extends "clients/_base.html" %}
+{% block title %}Mini-audit express{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/clients">Clients</a></div>{% endblock %}
+{% block heading %}Mini-audit express{% endblock %}
+{% block page %}
+<div data-page="mini-audit">
+<div class="grid grid-2" style="align-items:start">
+  <form class="card stack" id="ma-form" autocomplete="off" onsubmit="return false">
+    <header class="card-head" style="margin:0"><h2 class="card-title">{{ icon('target', 16) }} 2 minutes sur le profil</h2><span class="spacer"></span><span class="muted small">Coche ce qui est déjà bien</span></header>
+    <label class="field"><span>Prospect</span>
+      <select class="select" name="contact_id">
+        <option value="">Aucune fiche (juste générer le message)</option>
+        {% for c in contacts %}<option value="{{ c.id }}" data-prenom="{{ c.prenom }}" data-handle="{{ c.handle }}" data-strength="{{ c.strength }}" data-problem="{{ c.problem }}" {{ 'selected' if current and c.id == current.id }}>{{ c.name }}{% if c.handle %} · {{ c.handle }}{% endif %}</option>{% endfor %}
+      </select>
+    </label>
+    <div class="form-grid">
+      <label class="field"><span>Prénom</span><input class="input" name="prenom" value="{{ current.prenom if current else '' }}"></label>
+      <label class="field"><span>Handle</span><input class="input" name="handle" value="{{ current.handle if current else '' }}" placeholder="@compte"></label>
+    </div>
+    <div class="express-checks">
+      {% for k, label, _ in checks %}<label class="check"><input type="checkbox" name="{{ k }}" data-check-key="{{ k }}"><span>{{ label }}</span></label>{% endfor %}
+    </div>
+    <label class="field"><span>Un point fort</span><input class="input" name="point_fort" value="{{ current.strength if current else '' }}" placeholder="ton Reel à 267K vues sur les tenues assorties"></label>
+    <label class="field"><span>Un problème</span><input class="input" name="probleme" value="{{ current.problem if current else '' }}" placeholder="ta bio ne dit pas ce qu'on trouve sur ton compte"></label>
+  </form>
+
+  <section class="card">
+    <header class="card-head"><h2 class="card-title">{{ icon('send', 16) }} Message à envoyer</h2><span class="spacer"></span><span class="muted small tabular" id="ma-lines"></span></header>
+    <textarea class="textarea msg-preview tall" id="ma-text" aria-label="Message généré"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button type="button" class="btn primary" id="ma-copy">{{ icon('copy', 15) }} Copier</button>
+      <span class="muted small" id="ma-hint">Avec une fiche choisie, la copie est notée dans l'historique et le point fort / problème sont enregistrés.</span>
+    </div>
+  </section>
+</div>
+</div>
+{% endblock %}

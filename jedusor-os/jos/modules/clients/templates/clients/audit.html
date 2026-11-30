@@ -1,0 +1,129 @@
+{% extends "clients/_base.html" %}
+{% block title %}Audit · {{ c.name }}{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/clients">Clients</a> / <a href="/clients/{{ c.id }}">{{ c.name }}</a></div>{% endblock %}
+{% block heading %}Audit Vitrine Insta · {{ c.handle or c.name }}{% endblock %}
+{% block page_actions %}
+<span class="save-state" id="au-state">{% if updated_at %}Enregistré{% else %}Pas encore enregistré{% endif %}</span>
+<button type="button" class="btn" id="au-save">{{ icon('check', 15) }} Enregistrer</button>
+<a class="btn dark" href="/clients/{{ c.id }}/livrable" target="_blank">{{ icon('file', 15) }} Livrable PDF</a>
+{% endblock %}
+{% block page %}
+<div data-page="audit" data-id="{{ c.id }}" data-bio-limit="{{ bio_limit }}">
+<div class="audit-grid">
+<form class="stack" id="au-form" autocomplete="off" onsubmit="return false">
+
+  <section class="card">
+    <header class="card-head"><span class="sec-num">01</span><h2 class="card-title">Constat</h2></header>
+    <div class="form-grid">
+      <label class="field full"><span>Bio actuelle</span><div class="bio-box"><textarea class="textarea" data-k="current_bio" data-count rows="2" style="min-height:60px">{{ a.current_bio }}</textarea><span class="bio-count"></span></div></label>
+      <label class="field full"><span>Mot d'intro <small>· 2-3 phrases en tête du livrable</small></span><textarea class="textarea" data-k="intro" rows="3">{{ a.intro }}</textarea></label>
+      <label class="field"><span>Ce qui va bien <small>· une idée par ligne</small></span><textarea class="textarea" data-k="good" data-lines rows="6">{{ a.good | join('\n') }}</textarea></label>
+      <label class="field"><span>Ce qui bloque <small>· une idée par ligne</small></span><textarea class="textarea" data-k="blocking" data-lines rows="6">{{ a.blocking | join('\n') }}</textarea></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="card-head"><span class="sec-num">02</span><h2 class="card-title">Scores sur 10</h2><span class="spacer"></span><span class="muted small">Glisse ou tape la note. Vide = non noté.</span></header>
+    {% for k, label in axes %}
+    <div class="score-row">
+      <b>{{ label }}</b>
+      <input type="range" min="0" max="10" step="1" value="{{ a.scores[k] if a.scores[k] is not none else 0 }}" data-range="{{ k }}" aria-label="{{ label }}">
+      <input class="input sm score-val" type="number" min="0" max="10" data-k="scores.{{ k }}" data-num value="{{ a.scores[k] if a.scores[k] is not none else '' }}" aria-label="Note {{ label }}">
+      <input class="input sm" data-k="score_notes.{{ k }}" value="{{ a.score_notes[k] }}" placeholder="Pourquoi cette note, en une phrase">
+    </div>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <header class="card-head"><span class="sec-num">03</span><h2 class="card-title">Les 3 priorités</h2></header>
+    <div class="stack" style="gap:8px">
+    {% for p in a.priorities %}
+      <label class="row" style="gap:10px;flex-wrap:nowrap"><b class="sec-num" style="width:18px">{{ loop.index }}</b><input class="input" data-k="priorities.{{ loop.index0 }}" value="{{ p }}" placeholder="{{ ["La chose qui aura le plus d'effet", "Ensuite", "Puis"][loop.index0] }}"></label>
+    {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="card-head"><span class="sec-num">04</span><h2 class="card-title">Nouvelle bio · 2 versions</h2><span class="spacer"></span><span class="muted small">Limite Instagram : {{ bio_limit }} caractères</span></header>
+    <div class="grid grid-2">
+    {% for b in a.bios %}
+      <div class="field">
+        <input class="input sm" data-k="bios.{{ loop.index0 }}.title" value="{{ b.title }}" aria-label="Titre de la version">
+        <div class="bio-box"><textarea class="textarea" data-k="bios.{{ loop.index0 }}.text" data-count rows="4" placeholder="Ce qu'on trouve ici&#10;Pour qui / à quel rythme&#10;Pourquoi s'abonner">{{ b.text }}</textarea><span class="bio-count"></span></div>
+      </div>
+    {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="card-head"><span class="sec-num">05</span><h2 class="card-title">Plan de contenu 14 jours</h2></header>
+    <div class="table-wrap">
+      <table class="table plan-table">
+        <thead><tr><th>Jour</th><th style="width:130px">Format</th><th>Sujet</th><th>Hook</th></tr></thead>
+        <tbody>
+        {% for p in a.plan %}
+          <tr><td>J{{ p.day }}</td>
+            <td><select class="select" data-k="plan.{{ loop.index0 }}.format"><option value=""></option>{% for f in formats %}<option {{ 'selected' if f == p.format }}>{{ f }}</option>{% endfor %}{% if p.format and p.format not in formats %}<option selected>{{ p.format }}</option>{% endif %}</select></td>
+            <td><input class="input" data-k="plan.{{ loop.index0 }}.topic" value="{{ p.topic }}"></td>
+            <td><input class="input" data-k="plan.{{ loop.index0 }}.hook" value="{{ p.hook }}" placeholder="Première phrase / texte à l'écran"></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="card-head"><span class="sec-num">06</span><h2 class="card-title">10 idées de Reels</h2></header>
+    <div class="stack" style="gap:6px">
+    {% for r in a.reels %}
+      <div class="row" style="gap:8px;flex-wrap:nowrap"><b class="muted tabular" style="width:22px;text-align:right">{{ loop.index }}</b>
+        <input class="input" data-k="reels.{{ loop.index0 }}.idea" value="{{ r.idea }}" placeholder="L'idée" style="flex:1.3">
+        <input class="input" data-k="reels.{{ loop.index0 }}.hook" value="{{ r.hook }}" placeholder="Le hook" style="flex:1"></div>
+    {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="card-head"><span class="sec-num">07</span><h2 class="card-title">Stratégie d'acquisition</h2></header>
+    <textarea class="textarea" data-k="acquisition" rows="10" placeholder="D'où viendront les nouveaux abonnés, concrètement. Ce qu'il ne faut pas attendre.">{{ a.acquisition }}</textarea>
+  </section>
+
+  <section class="card">
+    <header class="card-head"><span class="sec-num">08</span><h2 class="card-title">Suivi J1 à J7</h2><span class="spacer"></span><button type="button" class="btn sm" id="au-default-followup">Suivi type</button></header>
+    <div class="stack" style="gap:6px">
+    {% for f in a.followup %}
+      <div class="row" style="gap:8px;flex-wrap:nowrap"><b class="muted" style="width:26px">J{{ f.day }}</b>
+        <input class="input" data-k="followup.{{ loop.index0 }}.task" value="{{ f.task }}" style="flex:1">
+        <label class="check" title="Fait"><input type="checkbox" data-k="followup.{{ loop.index0 }}.done" {{ 'checked' if f.done }}></label></div>
+    {% endfor %}
+    </div>
+    <script type="application/json" id="au-default-followup-data">{{ default_followup | tojson }}</script>
+  </section>
+
+  <section class="card">
+    <header class="card-head"><h2 class="card-title">{{ icon('send', 16) }} Version message</h2><span class="spacer"></span><span class="muted small">Le même contenu, à envoyer en DM ou lire en vocal</span><button type="button" class="btn sm" id="au-copy-msg">{{ icon('copy', 14) }} Copier</button></header>
+    <textarea class="textarea msg-preview tall" id="au-message" readonly>{{ message }}</textarea>
+  </section>
+</form>
+
+<aside class="audit-side">
+  <section class="card">
+    <header class="card-head"><h2 class="card-title">Radar</h2><span class="spacer"></span><b id="au-avg" class="tabular"></b></header>
+    <div id="au-radar">{{ radar }}</div>
+  </section>
+  <section class="card">
+    <header class="card-head"><h2 class="card-title">Checklist de livraison</h2></header>
+    <div class="check-list">
+      {% for k, label in checklist %}
+      <label class="check {{ 'done' if a.checklist[k] }}"><input type="checkbox" data-check="{{ k }}" {{ 'checked' if a.checklist[k] }}><span>{{ label }}</span></label>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="card">
+    <p class="small muted" style="margin:0 0 10px">Le livrable s'ouvre dans un nouvel onglet. Imprime-le en PDF depuis le navigateur (<kbd>⌘</kbd><kbd>P</kbd>, « Enregistrer au format PDF »).</p>
+    <div class="row"><a class="btn sm" href="/clients/{{ c.id }}/livrable" target="_blank">{{ icon('file', 14) }} Ouvrir le livrable</a><a class="btn sm ghost" href="/clients/{{ c.id }}">Retour à la fiche</a></div>
+  </section>
+</aside>
+</div>
+</div>
+{% endblock %}

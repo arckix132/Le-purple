@@ -46,9 +46,16 @@ def _guard(fn, *args, **kwargs):
 
 
 def _base_ctx() -> dict[str, Any]:
+    ag = service.agenda()
+    relances = [c for c in ag["followups"] if c["followup"]["type"] == "relance"]
+    late = len(ag["overdue"]) + sum(1 for c in ag["deliveries"] if c["deadline_left"] < 0)
     return {
+        "agenda": ag,
+        "todo_count": len(ag["overdue"]) + len(ag["today"]) + len(relances),
+        "todo_late": late,
         "stages": service.STAGES,
         "stage_labels": service.STAGE_LABELS,
+        "stage_index": {k: i for i, k in enumerate(service.STAGE_KEYS)},
         "offers": service.OFFERS,
         "platforms": service.PLATFORMS,
         "sources": service.SOURCES,
@@ -72,13 +79,15 @@ def page_pipeline(request: Request, vue: str = "kanban"):
         lane["value"] = sum(c["value"] or 0 for c in lane["items"])
     tags = sorted({t for c in contacts for t in c["tags_list"]})
     return _page(request, "clients/index.html", "pipeline", title="Clients", lanes=lanes, contacts=contacts,
-                 tags=tags, view="liste" if vue == "liste" else "kanban", has_example=seed.has_example(),
-                 agenda=service.agenda())
+                 tags=tags, view="liste" if vue == "liste" else "kanban", has_example=seed.has_example())
 
 
 @router.get("/clients/relances")
 def page_followups(request: Request):
-    return _page(request, "clients/relances.html", "relances", title="Relances", agenda=service.agenda())
+    ag = service.agenda()
+    texts = {c["id"]: msgs.render(c["followup"]["template"], c)["text"] for c in ag["followups"]
+             if c["followup"]["template"]}
+    return _page(request, "clients/relances.html", "relances", title="Relances", followup_texts=texts)
 
 
 @router.get("/clients/modeles")

@@ -1,0 +1,56 @@
+{% extends "clients/_base.html" %}
+{% block title %}Stats commerciales{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/clients">Clients</a></div>{% endblock %}
+{% block heading %}Stats commerciales{% endblock %}
+{% macro pct(v) %}{% if v is none %}—{% else %}{{ (v * 100) | round | int }} %{% endif %}{% endmacro %}
+{% block page %}
+<div data-page="stats" class="stack">
+{% if not s.total %}
+  <div class="card"><div class="empty">{{ icon('chart', 28) }}<h3>Pas encore de chiffres</h3>
+  <p>Les stats se calculent à partir du pipeline : taux de réponse aux DM, conversion étape par étape, CA gagné et en jeu, places bêta, délai de livraison, sources qui signent.</p>
+  <button class="btn primary" type="button" data-open="cl-new">{{ icon('plus', 16) }} Nouveau prospect</button></div></div>
+{% else %}
+<div class="grid grid-3">
+  <div class="stat"><div class="stat-label">Taux de réponse</div><div class="stat-value">{{ pct(s.response_rate) }}</div><div class="stat-foot">{{ s.replied }} réponse{{ 's' if s.replied > 1 }} sur {{ s.reached }} contacté{{ 's' if s.reached > 1 }}</div></div>
+  <div class="stat"><div class="stat-label">Taux de signature</div><div class="stat-value">{{ pct(s.win_rate) }}</div><div class="stat-foot">{{ s.won_count }} gagné{{ 's' if s.won_count > 1 }} sur les dossiers clos (gagnés + perdus)</div></div>
+  <div class="stat"><div class="stat-label">CA gagné</div><div class="stat-value">{{ s.revenue_won | eur(0) }}</div><div class="stat-foot">Gagnés et livrés</div></div>
+  <div class="stat"><div class="stat-label">CA en jeu (pondéré)</div><div class="stat-value">{{ s.pipeline_weighted | eur(0) }}</div><div class="stat-foot">{{ s.pipeline_raw | eur(0) }} en brut sur {{ s.open_count }} dossier{{ 's' if s.open_count > 1 }} ouvert{{ 's' if s.open_count > 1 }}</div></div>
+  <div class="stat"><div class="stat-label">Places bêta restantes</div><div class="stat-value">{{ s.beta_remaining }}<span class="muted" style="font-size:16px">/{{ s.beta_slots }}</span></div>
+    <div class="beta-dots" aria-hidden="true">{% for i in range(s.beta_slots) %}<i class="{{ 'used' if i < s.beta_slots - s.beta_remaining }}"></i>{% endfor %}</div></div>
+  <div class="stat"><div class="stat-label">Délai moyen de livraison</div><div class="stat-value">{% if s.avg_delivery_days is not none %}{{ s.avg_delivery_days | num(1) }} <span class="muted" style="font-size:15px">j ouvrés</span>{% else %}—{% endif %}</div><div class="stat-foot">Objectif : 5 jours ouvrés · {{ s.delivered_count }} livraison{{ 's' if s.delivered_count > 1 }}</div></div>
+</div>
+
+<div class="grid grid-2" style="align-items:start">
+  <section class="card">
+    <header class="card-head"><h2 class="card-title">{{ icon('target', 16) }} Tunnel de conversion</h2><span class="spacer"></span><span class="muted small">Fiches ayant atteint chaque étape · passage depuis l'étape précédente</span></header>
+    <div class="funnel">
+      {% for f in s.funnel %}
+      <div class="funnel-row {{ 'won' if f.stage in ['gagne', 'livre'] }}">
+        <span>{{ f.label }}</span>
+        <div class="funnel-bar"><i style="width:{{ (f.share * 100) | round(1) }}%"></i></div>
+        <span class="funnel-count">{{ f.count }}</span>
+        <span class="funnel-rate">{% if f.rate is not none %}{{ pct(f.rate) }}{% else %}&nbsp;{% endif %}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card flush">
+    <header class="card-head"><h2 class="card-title">{{ icon('link', 16) }} Sources qui convertissent</h2></header>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th data-sort="text">Source</th><th data-sort="num" class="num">Fiches</th><th data-sort="num" class="num">Gagnés</th><th data-sort="num" class="num">Conversion</th><th data-sort="num" class="num">CA</th></tr></thead>
+      <tbody>{% for x in s.sources %}<tr><td>{{ x.source }}</td><td class="num">{{ x.total }}</td><td class="num">{{ x.won }}</td><td class="num" data-value="{{ x.rate }}">{{ pct(x.rate) }}</td><td class="num" data-value="{{ x.revenue }}">{{ x.revenue | eur(0) }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+</div>
+
+<section class="card flush">
+  <header class="card-head"><h2 class="card-title">{{ icon('kanban', 16) }} Pipeline par étape</h2><span class="spacer"></span><span class="muted small">CA pondéré = valeur × probabilité de l'étape</span></header>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Étape</th><th class="num">Fiches</th><th class="num">Valeur</th><th class="num">Probabilité</th><th class="num">Pondéré</th></tr></thead>
+    <tbody>{% for b in s.by_stage %}<tr><td>{{ b.label }}</td><td class="num">{{ b.count }}</td><td class="num">{{ b.value | eur(0) }}</td><td class="num">{{ pct(b.probability) }}</td><td class="num">{{ (b.value * b.probability) | eur(0) }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+</div>
+{% endblock %}

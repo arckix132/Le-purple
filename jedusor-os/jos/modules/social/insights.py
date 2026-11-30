@@ -21,6 +21,7 @@ MIN_POSTS = 6           # en dessous, pas de tendance de jour/heure/format
 MIN_GROUP = 2           # posts minimum dans un groupe (jour, créneau) pour qu'il compte
 MIN_FORMAT = 3
 OUTPERFORM = 2.0        # un post « sur-performe » au-delà de 2× la médiane de son compte
+MIN_LIFT = 1.15         # un jour / créneau n'est signalé que s'il fait au moins +15 % sur la médiane
 
 
 def _slot(hour: int) -> str:
@@ -67,11 +68,11 @@ def _best_group(rows: list[dict], keyf, min_n: int) -> tuple[Any, float, int, di
 
 def best_day(rows: list[dict]) -> dict | None:
     found = _best_group(rows, lambda p: m.to_day(p.get("published_at")).weekday() if m.to_day(p.get("published_at")) else None, MIN_GROUP)
-    if not found or found[1] < 1.1:
+    if not found or found[1] < MIN_LIFT:
         return None
     day, med, n, scored = found
     worst = min(scored, key=lambda k: scored[k][0])
-    return {"key": "best_day", "tone": "good", "title": "Meilleur jour",
+    return {"key": "best_day", "tone": "good", "title": "Meilleur jour", "value": f"le {DAYS[day]}",
             "text": f"Le {DAYS[day]} : les posts publiés ce jour-là font {m.fr_ratio(med)} la médiane de leur compte "
                     f"({n} posts). Le {DAYS[worst]} est le moins porteur ({m.fr_ratio(scored[worst][0])})."}
 
@@ -81,10 +82,10 @@ def best_slot(rows: list[dict]) -> dict | None:
     if len(timed) < MIN_POSTS:
         return None
     found = _best_group(timed, lambda p: _slot(m.to_datetime(p["published_at"]).hour), MIN_GROUP)
-    if not found or found[1] < 1.1:
+    if not found or found[1] < MIN_LIFT:
         return None
     slot, med, n, _ = found
-    return {"key": "best_slot", "tone": "good", "title": "Meilleure heure",
+    return {"key": "best_slot", "tone": "good", "title": "Meilleure heure", "value": slot,
             "text": f"Publier {slot} : {m.fr_ratio(med)} la médiane ({n} posts sur ce créneau)."}
 
 
@@ -99,7 +100,7 @@ def best_format(rows: list[dict]) -> dict | None:
     if worst != kind:
         text += f" {FORMATS.get(worst, worst)} : {m.fr_ratio(scored[worst][0])} ({scored[worst][1]} posts)."
     return {"key": "best_format", "tone": "good" if med >= 1.1 else "info", "title": "Format qui marche le mieux",
-            "text": text}
+            "value": label, "text": text}
 
 
 def outperformers(rows: list[dict], limit: int = 3) -> list[dict]:
@@ -185,10 +186,10 @@ def recommendations(found: list[dict], engagement: float | None) -> list[str]:
     recs: list[str] = []
     keys = {i["key"]: i for i in found}
     if "best_format" in keys:
-        recs.append("Garder le format qui ressort comme format principal : " + keys["best_format"]["text"])
+        recs.append(f"Garder le format {keys['best_format']['value']} comme format principal : " + keys["best_format"]["text"])
     if "best_day" in keys or "best_slot" in keys:
-        bits = [keys[k]["text"].split(":")[0] for k in ("best_day", "best_slot") if k in keys]
-        recs.append("Caler les publications importantes sur : " + ", ".join(b.lower() for b in bits) + ".")
+        bits = [keys[k]["value"] for k in ("best_day", "best_slot") if k in keys]
+        recs.append("Caler les publications importantes " + ", ".join(bits) + ".")
     reg = [i for i in found if i["key"] == "regularity" and i["tone"] == "warn"]
     if reg:
         recs.append("Tenir un rythme fixe (3 posts par semaine minimum) : la régularité a décroché ce mois-ci.")

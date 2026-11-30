@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% import "sorties/_macros.html" as m %}
+{% block title %}Catalogue · Sorties{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/sorties/sorties.css">{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/sorties">Sorties</a></div>{% endblock %}
+{% block heading %}Catalogue{% endblock %}
+{% block actions %}
+  <button class="btn" data-open="new-project">{{ icon('plus', 15) }} Projet</button>
+  <button class="btn primary" data-open="new-track">{{ icon('plus', 15) }} Morceau</button>
+{% endblock %}
+{% block content %}
+{{ m.subnav(sub) }}
+<div class="row between" style="margin-bottom:14px">
+  <div class="seg" role="tablist">
+    <button class="{% if vue != 'projets' %}on{% endif %}" data-view="morceaux" type="button">Morceaux · {{ total }}</button>
+    <button class="{% if vue == 'projets' %}on{% endif %}" data-view="projets" type="button">Projets · {{ projects | length }}</button>
+  </div>
+  <form class="searchbox" method="get" action="/sorties/catalogue" style="width:min(320px,100%)">
+    {{ icon('search', 15) }}<input class="input" type="search" name="q" value="{{ q }}" placeholder="Titre, artiste, producteur…" data-filter-input>
+    {% if statut %}<input type="hidden" name="statut" value="{{ statut }}">{% endif %}
+  </form>
+</div>
+
+<section data-pane="morceaux" {% if vue == 'projets' %}class="hidden"{% endif %}>
+  <div class="row" style="margin-bottom:12px">
+    <a class="chip {% if not statut %}on{% endif %}" href="/sorties/catalogue{% if q %}?q={{ q | urlencode }}{% endif %}">Tous <span class="muted">{{ total }}</span></a>
+    {% for k, label in statuses %}
+      <a class="chip {% if statut == k %}on{% endif %}" href="/sorties/catalogue?statut={{ k }}{% if q %}&q={{ q | urlencode }}{% endif %}">{{ label }} <span class="{% if statut != k %}muted{% endif %}">{{ counts[k] }}</span></a>
+    {% endfor %}
+  </div>
+  {% if tracks %}
+  <div class="card flush"><div class="table-wrap">
+    <table class="table" data-filter-table>
+      <thead><tr>
+        <th data-sort="text">Titre</th><th data-sort="text">Artistes</th><th data-sort="text">Production</th>
+        <th data-sort="num" class="num">BPM</th><th data-sort="num" class="num">Durée</th><th data-sort="num">Statut</th>
+        <th data-sort="text">Sortie</th><th>Liens</th>
+      </tr></thead>
+      <tbody>
+      {% for t in tracks %}
+        <tr class="clickable" data-href="/sorties/morceaux/{{ t.id }}">
+          <td><a href="/sorties/morceaux/{{ t.id }}"><b>{{ t.title }}</b></a>{% if t.isrc %}<div class="s-mono muted">{{ t.isrc_display }}</div>{% endif %}</td>
+          <td class="muted">{{ t.artist_line }}</td>
+          <td class="muted">{{ t.producers or '—' }}</td>
+          <td class="num">{{ t.bpm | num if t.bpm else '—' }}</td>
+          <td class="num" data-value="{{ t.duration_sec or 0 }}">{{ t.duration_sec | duration if t.duration_sec else '—' }}</td>
+          <td data-value="{{ t.status_index }}">{{ m.status_badge(t.status, t.status_label) }}</td>
+          <td data-value="{{ t.release_date or '' }}" class="nowrap">{{ t.release_date | date_fr if t.release_date else '—' }}</td>
+          <td class="nowrap">{% for label, url in t.links %}<a class="badge outline" href="{{ url }}" target="_blank" rel="noopener" title="{{ label }}">{{ label[:2] }}</a> {% endfor %}{% if not t.links %}<span class="faint">—</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% elif total %}
+    <div class="empty">{{ icon('search', 26) }}<h3>Aucun morceau ne correspond</h3><p>Change le filtre ou la recherche.</p><a class="btn" href="/sorties/catalogue">Tout afficher</a></div>
+  {% else %}
+    <div class="empty">{{ icon('disc', 28) }}<h3>Catalogue vide</h3><p>Le catalogue réunit tes morceaux, de l'idée à la sortie : crédits, splits, fichiers, paroles et plan de sortie.</p><button class="btn primary" data-open="new-track">Ajouter un morceau</button></div>
+  {% endif %}
+</section>
+
+<section data-pane="projets" {% if vue != 'projets' %}class="hidden"{% endif %}>
+  {% if projects %}
+  <div class="s-cards">
+    {% for p in projects %}
+    <a class="card s-card" href="/sorties/projets/{{ p.id }}">
+      <div class="row between"><span class="badge accent">{{ p.kind_label }}</span><span class="badge outline">{{ p.status_label }}</span></div>
+      <h3>{{ p.title }}</h3>
+      <div class="muted small">{{ p.artists or '—' }}</div>
+      <div class="foot"><span>{{ p.track_count }} titre{{ 's' if p.track_count > 1 }}{% if p.total_sec %} · {{ p.total_sec | duration }}{% endif %}</span><span>{{ p.release_date | date_fr if p.release_date else 'Date à fixer' }}</span></div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+    <div class="empty">{{ icon('folder', 28) }}<h3>Aucun projet</h3><p>Un projet (single, EP, album, mixtape) regroupe des morceaux dans l'ordre de la tracklist.</p><button class="btn primary" data-open="new-project">Créer un projet</button></div>
+  {% endif %}
+</section>
+
+{% include "sorties/_new_track.html" %}
+<dialog class="modal" id="new-project">
+  <form data-new-project>
+    <div class="modal-head"><h2>Nouveau projet</h2><button type="button" class="icon-btn" data-close aria-label="Fermer">{{ icon('x', 16) }}</button></div>
+    <div class="modal-body"><div class="form-grid">
+      <label class="field full"><span>Titre</span><input class="input" name="title" required></label>
+      <label class="field"><span>Format</span><select class="select" name="kind">{% for k, label in kinds.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Artiste(s)</span><input class="input" name="artists" value="{{ me.artist_name }}"></label>
+    </div></div>
+    <div class="modal-foot"><button type="button" class="btn ghost" data-close>Annuler</button><button class="btn primary" type="submit">Créer</button></div>
+  </form>
+</dialog>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/sorties/sorties.js"></script>{% endblock %}

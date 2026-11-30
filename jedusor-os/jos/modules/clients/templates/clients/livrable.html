@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vitrine Insta · {{ c.handle or c.name }}</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/clients/livrable.css">
+</head>
+<body>
+<div class="toolbar no-print">
+  <a href="/clients/{{ c.id }}/audit">← Retour à l'audit</a>
+  <span class="tb-info">{{ completion }} % rempli</span>
+  <span class="tb-spacer"></span>
+  <a href="/clients/{{ c.id }}/livrable.txt" target="_blank">Version texte</a>
+  <button type="button" onclick="window.print()">Imprimer / PDF</button>
+</div>
+{% if empty %}
+<div class="notice no-print">Ce livrable est encore vide. Remplis l'audit de {{ c.name }} : chaque section apparaît ici dès qu'elle a du contenu. <a href="/clients/{{ c.id }}/audit">Ouvrir l'éditeur</a></div>
+{% endif %}
+
+<main class="doc">
+  <section class="sheet cover">
+    <header class="cover-top">
+      <span class="mark">lois.build</span>
+      <span>{{ issued | date_long }}</span>
+    </header>
+    <div class="cover-main">
+      <p class="kicker">Vitrine Insta Premium</p>
+      <h1>{{ c.handle or c.name }}</h1>
+      <p class="cover-sub">Diagnostic du profil, nouvelle bio, plan de contenu sur 14 jours et stratégie d'acquisition.</p>
+    </div>
+    <div class="cover-bottom">
+      <dl class="facts">
+        <div><dt>Pour</dt><dd>{{ c.name }}</dd></div>
+        {% if c.niche %}<div><dt>Niche</dt><dd>{{ c.niche }}</dd></div>{% endif %}
+        {% if c.followers %}<div><dt>Abonnés</dt><dd>{{ c.followers | num }}</dd></div>{% endif %}
+        {% if avg is not none %}<div><dt>Score moyen</dt><dd>{{ avg | num(1) }}<small>/10</small></dd></div>{% endif %}
+        <div><dt>Préparé par</dt><dd>Loïs · @lois.build</dd></div>
+      </dl>
+      {% if numbers %}
+      <ol class="toc">
+        {% for key, n in numbers.items() %}<li><span>{{ n }}</span>{{ titles[key] }}</li>{% endfor %}
+      </ol>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if a.intro %}
+  <section class="sheet-flow lead"><p>{{ a.intro }}</p></section>
+  {% endif %}
+
+  {% if flags.constat %}
+  <section class="sec">
+    <h2><span class="num">{{ numbers.constat }}</span>Constat</h2>
+    {% if a.current_bio %}<p class="current-bio"><span>Bio actuelle</span>« {{ a.current_bio }} »</p>{% endif %}
+    <div class="two">
+      <div><h3>Ce qui va bien</h3><ul class="plus">{% for g in a.good %}<li>{{ g }}</li>{% else %}<li class="none">—</li>{% endfor %}</ul></div>
+      <div><h3>Ce qui bloque</h3><ul class="minus">{% for b in a.blocking %}<li>{{ b }}</li>{% else %}<li class="none">—</li>{% endfor %}</ul></div>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if flags.scores %}
+  <section class="sec keep">
+    <h2><span class="num">{{ numbers.scores }}</span>Scores</h2>
+    <div class="scores">
+      <div class="radar-wrap">{{ radar }}</div>
+      <table class="score-table">
+        {% for k, label in axes %}{% set v = a.scores[k] %}
+        <tr><th>{{ label }}</th><td class="bar"><i style="width:{{ (v or 0) * 10 }}%"></i></td><td class="val">{{ v if v is not none else '—' }}</td></tr>
+        {% if a.score_notes[k] %}<tr class="note"><td colspan="3">{{ a.score_notes[k] }}</td></tr>{% endif %}
+        {% endfor %}
+      </table>
+    </div>
+    <p class="aside">Les notes ne sont pas un jugement : elles servent à savoir par où commencer.</p>
+  </section>
+  {% endif %}
+
+  {% if flags.priorites %}
+  <section class="sec keep">
+    <h2><span class="num">{{ numbers.priorites }}</span>Les 3 priorités</h2>
+    <ol class="prios">{% for p in a.priorities if p %}<li><span>{{ loop.index }}</span><p>{{ p }}</p></li>{% endfor %}</ol>
+  </section>
+  {% endif %}
+
+  {% if flags.bios %}
+  <section class="sec keep">
+    <h2><span class="num">{{ numbers.bios }}</span>Nouvelle bio</h2>
+    <div class="two">
+      {% for b in a.bios if b.text %}
+      <figure class="bio"><figcaption>{{ b.title }} <small>{{ b.text | length }}/150</small></figcaption><p>{{ b.text }}</p></figure>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if flags.plan %}
+  <section class="sec newpage">
+    <h2><span class="num">{{ numbers.plan }}</span>Plan de contenu 14 jours</h2>
+    <table class="plan">
+      <thead><tr><th>Jour</th><th>Format</th><th>Sujet</th><th>Hook</th></tr></thead>
+      <tbody>{% for p in a.plan if p.topic or p.hook %}<tr><td class="day">J{{ p.day }}</td><td class="fmt">{{ p.format or '—' }}</td><td>{{ p.topic }}</td><td class="hook">{% if p.hook %}« {{ p.hook }} »{% endif %}</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+  {% endif %}
+
+  {% if flags.reels %}
+  <section class="sec">
+    <h2><span class="num">{{ numbers.reels }}</span>{{ (a.reels | selectattr('idea') | list | length) }} idées de Reels</h2>
+    <ol class="reels">{% for r in a.reels if r.idea %}<li><span>{{ '%02d' % loop.index }}</span><div><b>{{ r.idea }}</b>{% if r.hook %}<em>« {{ r.hook }} »</em>{% endif %}</div></li>{% endfor %}</ol>
+  </section>
+  {% endif %}
+
+  {% if flags.acquisition %}
+  <section class="sec newpage">
+    <h2><span class="num">{{ numbers.acquisition }}</span>Stratégie d'acquisition</h2>
+    <div class="prose">{% for para in a.acquisition.split('\n\n') %}<p>{{ para }}</p>{% endfor %}</div>
+  </section>
+  {% endif %}
+
+  {% if flags.suivi %}
+  <section class="sec keep">
+    <h2><span class="num">{{ numbers.suivi }}</span>Suivi 7 jours</h2>
+    <ul class="follow">{% for f in a.followup if f.task %}<li class="{{ 'done' if f.done }}"><span class="box"></span><b>J{{ f.day }}</b><p>{{ f.task }}</p></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+
+  <footer class="doc-foot">
+    <p><b>La garantie :</b> si ce livrable ne te donne pas une direction claire, je le retravaille sans frais. Tu as 7 jours de suivi pour toutes tes questions.</p>
+    <p class="sign">Loïs · @lois.build</p>
+  </footer>
+</main>
+</body>
+</html>

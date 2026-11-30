@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% import "sorties/_macros.html" as m %}
+{% block title %}{{ track.title }} · Sorties{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/sorties/sorties.css">{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/sorties">Sorties</a> / <a href="/sorties/catalogue">Catalogue</a></div>{% endblock %}
+{% block heading %}{{ track.title }}{% endblock %}
+{% block actions %}
+  <a class="btn" href="/sorties/morceaux/{{ track.id }}/split.pdf" target="_blank">{{ icon('file', 15) }} Split sheet PDF</a>
+  {% if not plans %}<a class="btn primary" href="?tab=plan" data-goto-tab="plan">{{ icon('calendar', 15) }} Planifier la sortie</a>{% endif %}
+{% endblock %}
+{% block content %}
+{{ m.subnav(sub) }}
+<div id="track" data-track-id="{{ track.id }}">
+
+<div class="card" style="margin-bottom:16px">
+  <div class="row between" style="margin-bottom:10px">
+    <div class="s-clip"><span class="muted">{{ track.artist_line }}</span>{% if track.producers %} <span class="faint">·</span> <span class="muted">prod. {{ track.producers }}</span>{% endif %}</div>
+    <div class="row small muted">
+      {% if track.bpm %}<span class="badge outline">{{ track.bpm | num }} BPM</span>{% endif %}
+      {% if track.musical_key %}<span class="badge outline">{{ track.musical_key }}</span>{% endif %}
+      {% if track.duration_sec %}<span class="badge outline">{{ track.duration_sec | duration }}</span>{% endif %}
+      {% if track.release_date %}<span class="badge accent">Sortie {{ track.release_date | date_fr }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="s-steps" role="group" aria-label="Statut du morceau">
+    {% for k, label in statuses %}
+      <button type="button" class="s-step {{ k }} {% if k == track.status %}on{% elif loop.index0 < track.status_index %}past{% endif %}" data-set-status="{{ k }}" title="Passer en « {{ label }} »">{{ label }}</button>
+    {% endfor %}
+  </div>
+</div>
+
+<nav class="tabs" role="tablist">
+  {% for key, label in [('infos', 'Infos'), ('splits', 'Crédits & splits'), ('plan', 'Plan de sortie'), ('fichiers', 'Fichiers'), ('paroles', 'Paroles')] %}
+    <button class="tab {% if tab == key %}on{% endif %}" type="button" data-tab="{{ key }}">{{ label }}
+      {%- if key == 'splits' %} {% if sheet.contributors %}<span class="badge {{ 'good' if sheet.validation.ok else 'bad' }}">{{ sheet.contributors | length }}</span>{% endif %}
+      {%- elif key == 'plan' and plans %} <span class="badge accent">{{ plans[0].progress.pct }} %</span>{% endif %}</button>
+  {% endfor %}
+</nav>
+
+{# ---------------- Infos ---------------- #}
+<section data-panel="infos" {% if tab != 'infos' %}class="hidden"{% endif %}>
+  <div class="split">
+    <form class="card stack" data-track-form="infos">
+      <div class="form-grid">
+        <label class="field full"><span>Titre</span><input class="input" name="title" value="{{ track.title }}" required></label>
+        <label class="field"><span>Artiste(s) principal(aux)</span><input class="input" name="main_artists" value="{{ track.main_artists }}"></label>
+        <label class="field"><span>Featuring</span><input class="input" name="feat_artists" value="{{ track.feat_artists }}" placeholder="Séparés par des virgules"></label>
+        <label class="field"><span>Producteur(s)</span><input class="input" name="producers" value="{{ track.producers }}"></label>
+        <label class="field"><span>Statut</span><select class="select" name="status">{% for k, label in statuses %}<option value="{{ k }}" {% if k == track.status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        <label class="field"><span>BPM</span><input class="input" type="number" step="0.1" min="20" max="400" name="bpm" value="{{ track.bpm if track.bpm is not none else '' }}"></label>
+        <label class="field"><span>Tonalité</span><input class="input" name="musical_key" value="{{ track.musical_key }}" list="s-keys"></label>
+        <label class="field"><span>Durée</span><input class="input" name="duration" value="{{ track.duration_sec | duration if track.duration_sec else '' }}" placeholder="3:25" pattern="\d{1,3}:[0-5]\d"></label>
+        <label class="field"><span>ISRC</span><input class="input s-mono" name="isrc" value="{{ track.isrc_display }}" placeholder="FR-XXX-26-00001"><small>Laisse vide si le distributeur l'attribue.</small></label>
+        <label class="field"><span>Date de sortie</span><input class="input" type="date" name="release_date" value="{{ track.release_date or '' }}"></label>
+        <label class="field"><span>Distributeur</span><input class="input" name="distributor" value="{{ track.distributor }}" list="s-distributors"></label>
+      </div>
+      <div class="s-eyebrow">Liens d'écoute</div>
+      <div class="form-grid">
+        <label class="field"><span>Spotify</span><input class="input" type="url" name="spotify_url" value="{{ track.spotify_url }}" placeholder="https://open.spotify.com/track/…"></label>
+        <label class="field"><span>Apple Music</span><input class="input" type="url" name="apple_url" value="{{ track.apple_url }}" placeholder="https://music.apple.com/…"></label>
+        <label class="field"><span>YouTube</span><input class="input" type="url" name="youtube_url" value="{{ track.youtube_url }}" placeholder="https://youtube.com/watch?v=…"></label>
+        <label class="field"><span>Deezer</span><input class="input" type="url" name="deezer_url" value="{{ track.deezer_url }}" placeholder="https://deezer.com/track/…"></label>
+      </div>
+      <label class="field"><span>Notes</span><textarea class="textarea" name="notes" rows="3">{{ track.notes }}</textarea></label>
+      <label class="check"><input type="checkbox" name="epk_hidden" {% if track.epk_hidden %}checked{% endif %}> Masquer dans le kit presse</label>
+      <div class="row between">
+        <button class="btn danger" type="button" data-delete-track>{{ icon('trash', 15) }} Supprimer</button>
+        <button class="btn primary" type="submit">Enregistrer</button>
+      </div>
+    </form>
+    <div class="stack">
+      <section class="card">
+        <header class="card-head"><span class="card-title">{{ icon('folder', 15) }} Projets</span></header>
+        {% if in_projects %}
+          <ul class="home-list">{% for p in in_projects %}<li><a class="home-item" href="/sorties/projets/{{ p.id }}"><span class="home-text"><b>{{ p.title }}</b><small>{{ p.kind_label }} · piste {{ p.position + 1 }}</small></span></a></li>{% endfor %}</ul>
+        {% else %}<p class="muted small" style="margin:0">Ce morceau n'est dans aucun projet. Ajoute-le depuis la page d'un projet.</p>{% endif %}
+      </section>
+      <section class="card">
+        <header class="card-head"><span class="card-title">{{ icon('link', 15) }} Écouter</span></header>
+        {% if track.links %}<div class="row">{% for label, url in track.links %}<a class="btn sm" href="{{ url }}" target="_blank" rel="noopener">{{ label }} {{ icon('external', 13) }}</a>{% endfor %}</div>
+        {% else %}<p class="muted small" style="margin:0">Liens à ajouter une fois le morceau en ligne.</p>{% endif %}
+      </section>
+      <section class="card">
+        <header class="card-head"><span class="card-title">{{ icon('file', 15) }} Licence</span></header>
+        <p class="muted small" style="margin:0 0 10px">Tu vends cette prod ou tu as acheté l'instru ? Génère le contrat.</p>
+        <div class="row"><a class="btn sm" href="/sorties/licences/nouvelle?morceau={{ track.id }}">Je vends la prod</a><a class="btn sm" href="/sorties/licences/nouvelle?morceau={{ track.id }}&sens=achat">J'achète la prod</a></div>
+      </section>
+      <p class="muted small">Créé le {{ track.created_at | date_fr }} · modifié le {{ track.updated_at | date_fr }}</p>
+    </div>
+  </div>
+</section>
+
+{# ---------------- Splits ---------------- #}
+<section data-panel="splits" {% if tab != 'splits' %}class="hidden"{% endif %}>
+  <div class="callout" style="margin-bottom:14px">{{ icon('alert', 15) }}<span>Trois répartitions séparées : <b>paroles</b> et <b>musique</b> (droits d'auteur, déclarés à la SACEM) et <b>master</b> (revenus de l'enregistrement). Chaque colonne doit totaliser exactement 100 %. Fais signer la feuille avant l'envoi au distributeur.</span></div>
+  <form class="stack" data-splits>
+    <div class="card">
+      <div class="row between" style="margin-bottom:12px">
+        <div class="row">
+          <label class="field" style="width:180px"><span>Date de l'accord</span><input class="input" type="date" name="split_date" value="{{ track.split_date or today().isoformat() }}"></label>
+          <label class="check" style="margin-top:18px"><input type="checkbox" name="instrumental" {% if track.split_instrumental %}checked{% endif %}> Œuvre instrumentale (pas de paroles)</label>
+        </div>
+        <div class="row">
+          <button class="btn sm" type="button" data-split-me>{{ icon('user', 14) }} M'ajouter</button>
+          <button class="btn sm" type="button" data-split-add>{{ icon('plus', 14) }} Contributeur</button>
+          <button class="btn sm ghost" type="button" data-split-even title="Répartir chaque colonne à parts égales">Parts égales</button>
+        </div>
+      </div>
+      <div data-split-rows></div>
+      <div data-split-empty class="empty hidden" style="padding:20px">
+        <h3>Aucun contributeur</h3><p>Ajoute toutes les personnes qui ont écrit, composé, produit ou interprété le morceau.</p>
+      </div>
+    </div>
+    <div class="s-totals" data-split-totals></div>
+    <div data-split-errors></div>
+    <div class="row between">
+      <span class="muted small">Le PDF est généré avec les données enregistrées. S'il reste une erreur, il porte la mention « ne pas faire signer ».</span>
+      <div class="row">
+        <a class="btn" href="/sorties/morceaux/{{ track.id }}/split.pdf" target="_blank" data-split-pdf>{{ icon('download', 15) }} PDF à signer</a>
+        <button class="btn primary" type="submit">Enregistrer la répartition</button>
+      </div>
+    </div>
+  </form>
+  <script type="application/json" id="split-data">{{ {'contributors': sheet.contributors, 'roles': roles, 'pros': pros, 'me': {'legal_name': me.legal_name, 'artist_name': me.artist_name, 'email': me.email, 'pro': me.pro, 'ipi': me.ipi}} | tojson }}</script>
+  <datalist id="s-pros">{% for p in pros %}<option value="{{ p }}">{% endfor %}</datalist>
+</section>
+
+{# ---------------- Plan ---------------- #}
+<section data-panel="plan" {% if tab != 'plan' %}class="hidden"{% endif %}>
+  {% if plans %}
+    <div class="s-cards" style="margin-bottom:16px">
+      {% for p in plans %}
+      <a class="card s-card" href="/sorties/plans/{{ p.id }}">
+        <div class="row between"><span class="s-days {% if p.days_left >= 0 %}accent{% endif %}">{{ m.days_label(p.days_left) }}</span>{% if p.project_id %}<span class="badge">Projet</span>{% endif %}</div>
+        <h3>{{ p.title }}</h3>
+        <div class="muted small">{{ p.release | date_long | capitalize }}{% if not p.is_friday %} · <span style="color:var(--warn)">pas un vendredi</span>{% endif %}</div>
+        {{ m.progress_bar(p.progress) }}
+      </a>
+      {% endfor %}
+    </div>
+    {% set nxt = plans | selectattr('days_left', 'ge', 0) | list %}
+    {% if nxt %}
+    {% set p = nxt[0] %}
+    <section class="card">
+      <header class="card-head"><span class="card-title">{{ icon('check', 15) }} Prochaines tâches — {{ p.title }}</span><span class="spacer"></span><a class="btn sm" href="/sorties/plans/{{ p.id }}">Plan complet</a></header>
+      <ul class="s-tasks">{% for t in (p.tasks | rejectattr('status', 'in', ['fait', 'ignore']) | list)[:8] %}{{ m.task_row(t, editable=false) }}{% endfor %}</ul>
+    </section>
+    {% endif %}
+    <details class="card" style="margin-top:16px"><summary class="card-title" style="cursor:pointer">Créer un autre plan pour ce morceau</summary>
+      <div style="margin-top:12px">{{ m.plan_form(templates, suggested_date, default_template, track_id=track.id) }}</div>
+    </details>
+  {% else %}
+    <div class="split">
+      <section class="card">
+        <header class="card-head"><span class="card-title">{{ icon('calendar', 15) }} Générer le plan de sortie</span></header>
+        <p class="card-sub" style="margin-top:0">Choisis la date : chaque tâche est placée en J-x (master J-35, distributeur J-28, pitch Spotify J-21, teasing J-14 → J-1, suivi jusqu'à J+28). Tout reste modifiable.</p>
+        {{ m.plan_form(templates, suggested_date, default_template, track_id=track.id) }}
+      </section>
+      <section class="card">
+        <header class="card-head"><span class="card-title">{{ icon('alert', 15) }} Avant de planifier</span></header>
+        <ul class="small muted" style="margin:0;padding-left:18px;line-height:1.7">
+          <li>Sortie un <b>vendredi</b> : Release Radar, playlists éditoriales et classements hebdo.</li>
+          <li>Distributeur : au moins <b>3 à 4 semaines</b> avant.</li>
+          <li>Pitch Spotify for Artists : <b>7 jours minimum</b>, idéalement 3 à 4 semaines.</li>
+          <li>Pochette 3000 × 3000 px et master WAV prêts à J-35.</li>
+        </ul>
+      </section>
+    </div>
+  {% endif %}
+</section>
+
+{# ---------------- Fichiers ---------------- #}
+<section data-panel="fichiers" {% if tab != 'fichiers' %}class="hidden"{% endif %}>
+  <div class="split">
+    <form class="card" data-track-form="fichiers">
+      <header class="card-head"><span class="card-title">{{ icon('folder', 15) }} Chemins locaux</span><span class="spacer"></span><span class="muted small">Les fichiers restent sur ton Mac, seul le chemin est enregistré.</span></header>
+      {% for f in files %}
+      <div class="s-file" data-file-row="{{ f.field }}">
+        <div><b>{{ f.label }}</b></div>
+        <div style="min-width:0">
+          <input class="input s-mono" name="{{ f.field }}" value="{{ f.path }}" placeholder="{% if f.field == 'stems_path' %}~/Musique/Projets/{{ track.title }}/Stems{% elif f.field == 'cover_path' %}~/Musique/Pochettes/{{ track.title }}.jpg{% else %}~/Musique/Projets/{{ track.title }}/{{ track.title }}.wav{% endif %}">
+          <div class="state" data-file-state>
+            {% if not f.path %}<span class="faint">Non renseigné</span>
+            {% elif f.exists %}<span class="badge good">Trouvé</span>{% if f.size %}<span class="muted">{{ (f.size / 1048576) | num(1) }} Mo</span>{% elif f.is_dir %}<span class="muted">Dossier</span>{% endif %}
+            {% else %}<span class="badge bad">Introuvable sur ce Mac</span>{% endif %}
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn sm" type="button" data-reveal="{{ f.field }}" {% if not f.exists %}disabled{% endif %} title="Afficher dans le Finder">{{ icon('external', 14) }} Finder</button>
+          <button class="icon-btn" type="button" data-copy="{{ f.path }}" title="Copier le chemin" {% if not f.path %}disabled{% endif %}>{{ icon('copy', 15) }}</button>
+        </div>
+      </div>
+      {% endfor %}
+      <div class="row between" style="margin-top:12px">
+        <span class="muted small">Astuce : dans le Finder, Option + clic droit sur un fichier → « Copier … en tant que nom de chemin ».</span>
+        <button class="btn primary" type="submit">Enregistrer</button>
+      </div>
+    </form>
+    <section class="card">
+      <header class="card-head"><span class="card-title">{{ icon('disc', 15) }} Pochette</span></header>
+      {% set cover = files | selectattr('field', 'equalto', 'cover_path') | first %}
+      {% if cover.exists and cover.ext in ['.jpg', '.jpeg', '.png', '.webp', '.gif'] %}
+        <img class="s-cover" src="/sorties/morceaux/{{ track.id }}/pochette?v={{ track.updated_at | urlencode }}" alt="Pochette de {{ track.title }}" data-cover-img>
+        <p class="muted small" data-cover-size></p>
+      {% else %}
+        <div class="s-cover-ph">{{ track.title }}</div>
+        <p class="muted small">Format attendu : carré 3000 × 3000 px, JPG ou PNG.</p>
+      {% endif %}
+    </section>
+  </div>
+</section>
+
+{# ---------------- Paroles ---------------- #}
+<section data-panel="paroles" {% if tab != 'paroles' %}class="hidden"{% endif %}>
+  <form class="card stack" data-track-form="paroles">
+    <div class="row between">
+      <span class="muted small" data-lyrics-stats></span>
+      <div class="row">
+        <button class="btn sm ghost" type="button" data-copy-lyrics>{{ icon('copy', 14) }} Copier</button>
+        <button class="btn sm primary" type="submit">Enregistrer <kbd style="margin-left:4px">⌘S</kbd></button>
+      </div>
+    </div>
+    <textarea class="textarea s-lyrics" name="lyrics" placeholder="Couplet 1…&#10;&#10;Refrain…" spellcheck="true">{{ track.lyrics }}</textarea>
+  </form>
+</section>
+</div>
+<datalist id="s-keys">{% for k in keys %}<option value="{{ k }}">{% endfor %}</datalist>
+<datalist id="s-distributors">{% for d in distributors %}<option value="{{ d }}">{% endfor %}</datalist>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/sorties/sorties.js"></script>{% endblock %}

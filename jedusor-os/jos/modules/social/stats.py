@@ -152,7 +152,7 @@ def dashboard(period: str = "30", account_id: int | None = None, today: date | N
     for key, daily in view_groups.items():
         buckets = m.bucket(daily, start, end, by)
         if not view_labels:
-            view_labels = [short_date(d) if by != "month" else SHORT_MONTHS[d.month - 1] for d, _ in buckets]
+            view_labels = [short_date(max(d, start)) if by != "month" else SHORT_MONTHS[d.month - 1] for d, _ in buckets]
         if any(v for _, v in buckets):
             color = by_id[account_id]["swatch"] if account_id else PLATFORMS.get(key, PLATFORMS["autre"])["color"]
             name = key if account_id else PLATFORMS.get(key, PLATFORMS["autre"])["name"]

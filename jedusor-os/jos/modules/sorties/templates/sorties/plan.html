@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% import "sorties/_macros.html" as m %}
+{% block title %}Plan — {{ plan.title }} · Sorties{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/sorties/sorties.css">{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/sorties">Sorties</a> / <a href="/sorties/plans">Plans de sortie</a>{% if plan.subject_url %} / <a href="{{ plan.subject_url }}">{{ plan.subject_title }}</a>{% endif %}</div>{% endblock %}
+{% block heading %}{{ plan.title }}{% endblock %}
+{% block actions %}
+  <a class="btn" href="/sorties/plans/{{ plan.id }}/plan.ics" title="À ouvrir avec Calendrier (Apple)">{{ icon('calendar', 15) }} Exporter .ics</a>
+  <button class="btn primary" type="button" data-task-new>{{ icon('plus', 15) }} Tâche</button>
+{% endblock %}
+{% block content %}
+{{ m.subnav(sub) }}
+<div id="plan" data-plan-id="{{ plan.id }}">
+<div class="grid grid-4" style="margin-bottom:14px">
+  <div class="stat">
+    <div class="stat-label">{{ icon('rocket', 14) }} Sortie</div>
+    <div class="stat-value" style="font-size:19px;margin-top:8px">{{ plan.release | date_long | capitalize }}</div>
+    <div class="stat-foot"><button class="btn sm ghost" style="margin-left:-9px" type="button" data-open="move-plan">Décaler la date</button></div>
+  </div>
+  <div class="stat"><div class="stat-label">{{ icon('clock', 14) }} Compte à rebours</div><div class="stat-value" style="color:var(--accent)">{{ m.days_label(plan.days_left) }}</div><div class="stat-foot">{% if plan.days_left > 0 %}{{ plan.days_left }} jour{{ 's' if plan.days_left > 1 }} avant la sortie{% elif plan.days_left == 0 %}C'est aujourd'hui{% else %}sorti depuis {{ -plan.days_left }} j{% endif %}</div></div>
+  <div class="stat"><div class="stat-label">{{ icon('check', 14) }} Progression</div><div class="stat-value" data-progress-pct>{{ plan.progress.pct }} %</div><div class="progress {% if plan.progress.pct == 100 %}good{% endif %}" style="margin-top:8px"><i data-progress-bar style="width:{{ plan.progress.pct }}%"></i></div><div class="stat-foot" data-progress-text>{{ plan.progress.done }} / {{ plan.progress.total }} tâches</div></div>
+  <div class="stat"><div class="stat-label">{{ icon('alert', 14) }} En retard</div><div class="stat-value" {% if plan.progress.late %}style="color:var(--bad)"{% endif %}>{{ plan.progress.late }}</div><div class="stat-foot">tâche{{ 's' if plan.progress.late > 1 }} non faite{{ 's' if plan.progress.late > 1 }} à date passée</div></div>
+</div>
+
+{% for w in plan.warnings %}
+  <div class="callout {{ 'bad' if w.level == 'bad' else ('warn' if w.level == 'warn' else '') }}" style="margin-bottom:10px">{{ icon('alert', 15) }}<span>{{ w.text }}</span></div>
+{% endfor %}
+
+<div class="row between" style="margin:6px 0 12px">
+  <div class="seg" role="tablist">
+    <button type="button" data-plan-view="timeline" class="{% if vue != 'semaines' %}on{% endif %}">Timeline</button>
+    <button type="button" data-plan-view="semaines" class="{% if vue == 'semaines' %}on{% endif %}">Par semaine</button>
+  </div>
+  <div class="gantt-legend">
+    <span><i></i>À faire</span><span><i class="doing"></i>En cours</span><span><i class="today"></i>Aujourd'hui</span><span><i class="late"></i>En retard</span><span><i class="done"></i>Fait</span>
+  </div>
+</div>
+
+{% if not plan.tasks %}
+  <div class="empty">{{ icon('list', 26) }}<h3>Plan vide</h3><p>Ajoute des tâches ou supprime ce plan pour en régénérer un depuis un modèle.</p><button class="btn primary" type="button" data-task-new>Ajouter une tâche</button></div>
+{% else %}
+<section class="card" data-plan-pane="timeline" {% if vue == 'semaines' %}hidden{% endif %}>
+  <div class="gantt">
+    <div class="gantt-head">
+      <div class="gantt-label small muted">Tâche</div>
+      <div class="gantt-track">
+        {% for tk in chart.ticks %}<span class="gantt-tick" style="left:{{ tk.left }}%">{{ tk.label }}</span>{% endfor %}
+      </div>
+    </div>
+    <div class="gantt-grid">
+      <div class="gantt-lines">
+        {% for tk in chart.ticks %}<i class="gantt-vline week" style="left:{{ tk.left }}%"></i>{% endfor %}
+        <i class="gantt-vline release" style="left:{{ chart.release }}%"><span class="gantt-flag release">Jour J</span></i>
+        {% if chart.today is not none %}<i class="gantt-vline now" style="left:{{ chart.today }}%"><span class="gantt-flag now">Auj.</span></i>{% endif %}
+      </div>
+      {% for r in chart.rows %}
+      {% set t = r.task %}
+      <div class="gantt-row" data-task="{{ t.id }}">
+        <div class="gantt-label">
+          <span class="s-j">{{ t.jlabel }}</span>
+          <button type="button" data-task-edit="{{ t.id }}" title="{{ t.category }} · {{ t.title }}">{{ t.title }}</button>
+        </div>
+        <div class="gantt-track">
+          <button type="button" class="gantt-bar {{ r.state }}" style="left:{{ r.left }}%;width:{{ r.width }}%" data-task-edit="{{ t.id }}" title="{{ t.title }} — {{ t.due_date | date_fr(false) }}{% if t.span_days > 1 %} ({{ t.span_days }} j){% endif %} · {{ t.status_label }}" aria-label="{{ t.title }}"></button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<div class="stack" data-plan-pane="semaines" {% if vue != 'semaines' %}hidden{% endif %}>
+  {% for w in weeks %}
+  <section class="card s-week {% if w.current %}current{% endif %}">
+    <header class="s-week-head">
+      <span class="badge {% if w.rel == 'Semaine de sortie' %}accent{% else %}outline{% endif %}">{{ w.rel }}</span>
+      <h3>Semaine du {{ w.start | date_fr(false) }} au {{ w.end | date_fr(false) }}</h3>
+      {% if w.current %}<span class="badge info">Cette semaine</span>{% endif %}
+      <span class="count">{{ w.done }}/{{ w.tasks | length }}</span>
+    </header>
+    <ul class="s-tasks">{% for t in w.tasks %}{{ m.task_row(t) }}{% endfor %}</ul>
+  </section>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="grid grid-2" style="margin-top:16px">
+  <section class="card">
+    <header class="card-head"><span class="card-title">{{ icon('edit', 15) }} Notes du plan</span></header>
+    <textarea class="textarea" data-plan-notes rows="4" placeholder="Budget promo, contacts presse, idées de contenus…">{{ plan.notes }}</textarea>
+  </section>
+  <section class="card">
+    <header class="card-head"><span class="card-title">{{ icon('settings', 15) }} Plan</span></header>
+    <p class="muted small" style="margin-top:0">Généré depuis « {{ plan.template_name or 'modèle par défaut' }} » le {{ plan.created_at | date_fr }}.</p>
+    <div class="row">
+      <button class="btn sm" type="button" data-plan-to-template>{{ icon('copy', 14) }} Enregistrer comme modèle</button>
+      <button class="btn sm danger" type="button" data-plan-delete>{{ icon('trash', 14) }} Supprimer le plan</button>
+    </div>
+  </section>
+</div>
+</div>
+
+<dialog class="modal" id="task-modal">
+  <form data-task-form>
+    <div class="modal-head"><h2 data-task-modal-title>Tâche</h2><button type="button" class="icon-btn" data-close aria-label="Fermer">{{ icon('x', 16) }}</button></div>
+    <div class="modal-body"><div class="form-grid">
+      <input type="hidden" name="id">
+      <label class="field full"><span>Intitulé</span><input class="input" name="title" required></label>
+      <label class="field"><span>Catégorie</span><select class="select" name="category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Statut</span><select class="select" name="status">{% for k, label in task_statuses.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Échéance</span><input class="input" type="date" name="due_date" required><small data-task-j></small></label>
+      <label class="field"><span>Durée (jours)</span><input class="input" type="number" name="span_days" min="1" max="120" value="1"><small>Longueur de la barre dans la timeline.</small></label>
+      <label class="field full"><span>Note</span><textarea class="textarea" name="note" rows="3"></textarea></label>
+    </div></div>
+    <div class="modal-foot">
+      <button type="button" class="btn danger" data-task-delete style="margin-right:auto">{{ icon('trash', 14) }} Supprimer</button>
+      <button type="button" class="btn ghost" data-close>Annuler</button>
+      <button class="btn primary" type="submit">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="move-plan">
+  <form data-move-plan>
+    <div class="modal-head"><h2>Décaler la sortie</h2><button type="button" class="icon-btn" data-close aria-label="Fermer">{{ icon('x', 16) }}</button></div>
+    <div class="modal-body stack">
+      <p class="muted small" style="margin:0">Toutes les tâches gardent leur position en J-x et sont recalées sur la nouvelle date.</p>
+      <label class="field"><span>Nouvelle date de sortie</span><input class="input" type="date" name="release_date" value="{{ plan.release_date }}" required><small data-date-label></small></label>
+      <div data-plan-warnings class="stack" style="gap:8px"></div>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn ghost" data-close>Annuler</button><button class="btn primary" type="submit">Décaler</button></div>
+  </form>
+</dialog>
+<script type="application/json" id="plan-data">{{ {'release': plan.release_date, 'tasks': plan.tasks} | tojson }}</script>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/sorties/sorties.js"></script>{% endblock %}

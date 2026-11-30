@@ -1,0 +1,20 @@
+<dialog class="modal" id="new-track">
+  <form data-new-track>
+    <div class="modal-head"><h2>Nouveau morceau</h2><button type="button" class="icon-btn" data-close aria-label="Fermer">{{ icon('x', 16) }}</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <label class="field full"><span>Titre</span><input class="input" name="title" required autofocus placeholder="Titre du morceau"></label>
+        <label class="field"><span>Artiste(s) principal(aux)</span><input class="input" name="main_artists" value="{{ me.artist_name }}"></label>
+        <label class="field"><span>Featuring</span><input class="input" name="feat_artists" placeholder="Séparés par des virgules"></label>
+        <label class="field"><span>Producteur(s)</span><input class="input" name="producers" placeholder="ex. Nomad"></label>
+        <label class="field"><span>Statut</span>
+          <select class="select" name="status">{% for k, label in statuses %}<option value="{{ k }}" {% if k == 'idee' %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        </label>
+        <label class="field"><span>BPM</span><input class="input" type="number" name="bpm" min="20" max="400" step="0.1"></label>
+        <label class="field"><span>Tonalité</span><input class="input" name="musical_key" list="s-keys"></label>
+      </div>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn ghost" data-close>Annuler</button><button class="btn primary" type="submit">Créer</button></div>
+  </form>
+</dialog>
+<datalist id="s-keys">{% for k in keys %}<option value="{{ k }}">{% endfor %}</datalist>

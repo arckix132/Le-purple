@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% import "sorties/_macros.html" as m %}
+{% block title %}{{ project.title }} · Sorties{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/sorties/sorties.css">{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/sorties">Sorties</a> / <a href="/sorties/catalogue?vue=projets">Projets</a></div>{% endblock %}
+{% block heading %}{{ project.title }}{% endblock %}
+{% block actions %}<span class="badge accent">{{ project.kind_label }}</span>{% endblock %}
+{% block content %}
+{{ m.subnav(sub) }}
+<div class="split" id="project" data-project-id="{{ project.id }}">
+  <div class="stack">
+    <section class="card">
+      <header class="card-head"><span class="card-title">{{ icon('list', 15) }} Tracklist</span><span class="spacer"></span><span class="muted small">{{ project.tracks | length }} titre{{ 's' if project.tracks | length > 1 }}{% if project.total_sec %} · {{ project.total_sec | duration }}{% endif %}</span></header>
+      {% if project.tracks %}
+      <ol class="s-tracklist" data-tracklist>
+        {% for t in project.tracks %}
+        <li data-id="{{ t.id }}">
+          <div class="s-clip"><a href="/sorties/morceaux/{{ t.id }}"><b>{{ t.title }}</b></a> <span class="muted small">{{ t.artist_line }}{% if t.producers %} · prod. {{ t.producers }}{% endif %}</span></div>
+          {{ m.status_badge(t.status, t.status_label) }}
+          <span class="muted small num">{{ t.duration_sec | duration if t.duration_sec else '—' }}</span>
+          <div class="row" style="gap:2px">
+            <button class="icon-btn" type="button" data-move="-1" title="Monter" {% if loop.first %}disabled{% endif %}>↑</button>
+            <button class="icon-btn" type="button" data-move="1" title="Descendre" {% if loop.last %}disabled{% endif %}>↓</button>
+            <button class="icon-btn" type="button" data-remove title="Retirer du projet">{{ icon('x', 14) }}</button>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+        <div class="empty" style="padding:20px"><h3>Tracklist vide</h3><p>Ajoute les morceaux du projet, puis range-les dans l'ordre d'écoute.</p></div>
+      {% endif %}
+      {% if available %}
+      <form class="row" data-add-track style="margin-top:12px">
+        <select class="select" name="track_id" style="flex:1">{% for t in available %}<option value="{{ t.id }}">{{ t.title }} — {{ t.status_label }}</option>{% endfor %}</select>
+        <button class="btn" type="submit">{{ icon('plus', 14) }} Ajouter</button>
+      </form>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <header class="card-head"><span class="card-title">{{ icon('calendar', 15) }} Plan de sortie</span></header>
+      {% if plans %}
+        {% for p in plans %}
+        <a class="home-item" href="/sorties/plans/{{ p.id }}">
+          <span class="home-value accent">{{ m.days_label(p.days_left) }}</span>
+          <span class="home-text"><b>{{ p.title }}</b><small>{{ p.release | date_long }} · {{ p.progress.pct }} %</small></span>
+        </a>
+        {% endfor %}
+      {% else %}
+        <p class="card-sub" style="margin-top:0">Pour un EP ou un album, prends le modèle « EP / album — 8 semaines ».</p>
+        {{ m.plan_form(templates, suggested_date, default_template, project_id=project.id) }}
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="stack">
+    <form class="card stack" data-project-form>
+      <header class="card-head" style="margin:0"><span class="card-title">{{ icon('edit', 15) }} Infos</span></header>
+      <label class="field"><span>Titre</span><input class="input" name="title" value="{{ project.title }}" required></label>
+      <div class="form-grid">
+        <label class="field"><span>Format</span><select class="select" name="kind">{% for k, label in kinds.items() %}<option value="{{ k }}" {% if k == project.kind %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        <label class="field"><span>Date de sortie</span><input class="input" type="date" name="release_date" value="{{ project.release_date or '' }}"></label>
+      </div>
+      <label class="field"><span>Artiste(s)</span><input class="input" name="artists" value="{{ project.artists }}"></label>
+      <div class="form-grid">
+        <label class="field"><span>Distributeur</span><input class="input" name="distributor" value="{{ project.distributor }}" list="s-distributors"></label>
+        <label class="field"><span>UPC / EAN</span><input class="input s-mono" name="upc" value="{{ project.upc }}"></label>
+      </div>
+      <label class="field"><span>Pochette (chemin local)</span><input class="input s-mono" name="cover_path" value="{{ project.cover_path }}" placeholder="~/Musique/Pochettes/{{ project.title }}.jpg"></label>
+      {% if cover %}<img class="s-cover" src="/sorties/projets/{{ project.id }}/pochette" alt="Pochette">{% endif %}
+      <label class="field"><span>Notes</span><textarea class="textarea" name="notes" rows="3">{{ project.notes }}</textarea></label>
+      <div class="row between">
+        <button class="btn danger sm" type="button" data-delete-project>{{ icon('trash', 14) }} Supprimer</button>
+        <button class="btn primary" type="submit">Enregistrer</button>
+      </div>
+    </form>
+  </div>
+</div>
+<datalist id="s-distributors">{% for d in distributors %}<option value="{{ d }}">{% endfor %}</datalist>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/sorties/sorties.js"></script>{% endblock %}

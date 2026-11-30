@@ -1,0 +1,95 @@
+{% extends "clients/_base.html" %}
+{% from "clients/_macros.html" import ticket %}
+{% block title %}Clients{% endblock %}
+{% block heading %}Clients{% endblock %}
+{% block page_actions %}
+<div class="seg" role="tablist" aria-label="Affichage">
+  <button type="button" data-view="kanban" class="{{ 'on' if view == 'kanban' }}">{{ icon('kanban', 14) }} Pipeline</button>
+  <button type="button" data-view="liste" class="{{ 'on' if view == 'liste' }}">{{ icon('list', 14) }} Liste</button>
+</div>
+{% endblock %}
+{% block page %}
+<div data-page="pipeline" data-view="{{ view }}">
+{% if not contacts %}
+  <div class="card">
+    <div class="empty">
+      {{ icon('users', 30) }}
+      <h3>Ton pipeline est vide</h3>
+      <p>Ajoute chaque compte repéré en prospection : tu suis ici les DM, les relances (2 maximum), les audits offerts et les ventes, jusqu'à la livraison de la Vitrine.</p>
+      <div class="row" style="justify-content:center">
+        <button class="btn primary" type="button" data-open="cl-new">{{ icon('plus', 16) }} Nouveau prospect</button>
+        <button class="btn" type="button" data-example="load">Charger un exemple</button>
+      </div>
+    </div>
+  </div>
+{% else %}
+  <div class="cl-summary">
+    {% set ag = agenda %}
+    <a class="cl-pill {{ 'bad' if ag.overdue }}" href="/clients/relances"><b>{{ ag.overdue | length }}</b> en retard</a>
+    <a class="cl-pill {{ 'accent' if ag.today }}" href="/clients/relances"><b>{{ ag.today | length }}</b> pour aujourd'hui</a>
+    <a class="cl-pill {{ 'warn' if ag.followups }}" href="/clients/relances"><b>{{ ag.followups | length }}</b> relance{{ 's' if ag.followups | length > 1 }} à faire</a>
+    <a class="cl-pill" href="/clients/relances"><b>{{ ag.deliveries | length }}</b> livrable{{ 's' if ag.deliveries | length > 1 }} à rendre</a>
+    <a class="cl-pill accent" href="/clients/stats"><b>{{ beta_remaining }}/{{ beta_slots }}</b> places bêta</a>
+  </div>
+
+  <div class="cl-bar">
+    <label class="searchbox">{{ icon('search', 15) }}<input class="input" id="cl-q" type="search" placeholder="Filtrer (nom, handle, notes)… /" aria-label="Filtrer"></label>
+    <select class="select" id="cl-source" aria-label="Source"><option value="">Toutes les sources</option>{% for s in sources %}<option>{{ s }}</option>{% endfor %}</select>
+    <select class="select" id="cl-offer" aria-label="Offre"><option value="">Toutes les offres</option>{% for o in offers %}<option>{{ o }}</option>{% endfor %}</select>
+    {% for t in tags %}<button type="button" class="chip" data-tag="{{ t }}">{{ t }}</button>{% endfor %}
+    <span class="spacer"></span>
+    <span class="muted small" id="cl-count"></span>
+  </div>
+
+  <div class="kanban cl-kanban" id="cl-kanban" {% if view == 'liste' %}hidden{% endif %}>
+    {% for lane in lanes %}
+    <section class="lane" data-stage="{{ lane.key }}">
+      <header class="lane-head"><span class="lane-dot"></span>{{ lane.label }} <span class="count">{{ lane['items'] | length }}</span>{% if lane.value %}<span class="lane-value">{{ lane.value | eur(0) }}</span>{% endif %}</header>
+      <div class="lane-body" data-stage="{{ lane.key }}">
+        {% for c in lane['items'] %}{{ ticket(c) }}{% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+
+  <div class="card flush" id="cl-list" {% if view != 'liste' %}hidden{% endif %}>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr>
+          <th data-sort="text">Nom</th><th data-sort="text">Handle</th><th data-sort="num">Étape</th><th data-sort="text">Source</th>
+          <th data-sort="text">Offre</th><th data-sort="num" class="num">Valeur</th><th data-sort="num" class="num">Abonnés</th>
+          <th data-sort="text">Prochaine action</th><th data-sort="text">Pour le</th><th data-sort="text">Dernière interaction</th>
+        </tr></thead>
+        <tbody>
+        {% for c in contacts %}
+          <tr class="clickable" data-href="/clients/{{ c.id }}" data-id="{{ c.id }}"
+              data-search="{{ (c.name ~ ' ' ~ c.handle ~ ' ' ~ c.niche ~ ' ' ~ c.notes ~ ' ' ~ c.tags) | lower }}"
+              data-source="{{ c.source }}" data-offer="{{ c.offer }}" data-tags="{{ c.tags_list | join(',') }}">
+            <td><b>{{ c.name }}</b>{% if c.is_example %} <span class="badge info">Exemple</span>{% endif %}</td>
+            <td class="muted">{{ c.handle or '—' }}</td>
+            <td data-value="{{ stage_index[c.stage] }}"><span class="badge {{ 'good' if c.stage in ['gagne','livre'] else 'bad' if c.stage == 'perdu' else 'accent' if c.stage in ['audit','proposition'] else '' }}">{{ c.stage_label }}</span></td>
+            <td>{{ c.source }}</td>
+            <td class="muted">{{ c.offer }}</td>
+            <td class="num" data-value="{{ c.value }}">{{ c.value | eur(0) }}</td>
+            <td class="num" data-value="{{ c.followers }}">{{ c.followers | num }}</td>
+            <td>{{ c.next_action or '—' }}{% if c.followup and c.followup.type == 'relance' %} <span class="badge warn">Relance {{ c.followup.number }}</span>{% endif %}</td>
+            <td data-value="{{ c.next_action_date or '9999' }}" class="nowrap">{% if c.next_action_date %}<span class="badge {{ 'bad' if c.action_status == 'overdue' else 'accent' if c.action_status == 'today' else 'outline' }}">{{ c.next_action_date | date_fr(false) }}</span>{% else %}—{% endif %}</td>
+            <td data-value="{{ c.last_event }}" class="muted nowrap">{{ c.last_event | date_fr(false) }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+  <div class="cl-foot">
+    {% if has_example %}
+      <span>Des fiches d'exemple sont affichées.</span><button class="btn sm ghost danger" type="button" data-example="clear">Supprimer l'exemple</button>
+    {% elif contacts %}
+      <span>Pour une démo :</span><button class="btn sm ghost" type="button" data-example="load">Charger un exemple</button>
+    {% endif %}
+    <span class="spacer"></span>
+    <span><kbd>N</kbd> nouveau prospect · <kbd>/</kbd> filtrer · glisser-déposer une carte pour changer d'étape</span>
+  </div>
+</div>
+{% endblock %}

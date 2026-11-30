@@ -1,0 +1,26 @@
+{% macro ticket(c) -%}
+<a class="ticket" href="/clients/{{ c.id }}" draggable="true" data-id="{{ c.id }}"
+   data-search="{{ (c.name ~ ' ' ~ c.handle ~ ' ' ~ c.niche ~ ' ' ~ c.notes ~ ' ' ~ c.tags) | lower }}"
+   data-source="{{ c.source }}" data-offer="{{ c.offer }}" data-tags="{{ c.tags_list | join(',') }}">
+  <div class="ticket-top"><h4>{{ c.name }}</h4>{% if c.value %}<span class="ticket-value">{{ c.value | eur(0) }}</span>{% endif %}</div>
+  <p class="ticket-meta">{{ c.handle or c.platform }}{% if c.followers %} · {{ c.followers | compact }}{% endif %}{% if c.niche %} · {{ c.niche }}{% endif %}</p>
+  {% if c.next_action and c.stage != 'perdu' %}
+  <div class="ticket-action {{ c.action_status or '' }}">{{ icon('clock', 13) }}<span>{{ c.next_action }}{% if c.next_action_date %} · {{ c.next_action_date | date_fr(false) }}{% endif %}</span></div>
+  {% endif %}
+  {% set fu = c.followup %}
+  {% if (fu and fu.type in ['relance', 'stop']) or c.deadline or c.is_example or c.beta or c.tags_list %}
+  <div class="ticket-badges">
+    {% if fu and fu.type == 'relance' %}<span class="badge warn">Relance {{ fu.number }}</span>{% endif %}
+    {% if fu and fu.type == 'stop' %}<span class="badge bad">2 relances</span>{% endif %}
+    {% if c.deadline %}<span class="badge {{ 'bad' if c.deadline_left < 0 else 'warn' if c.deadline_left <= 1 else 'accent' }}">{% if c.deadline_left < 0 %}Livraison en retard{% else %}Livraison J-{{ c.deadline_left }}{% endif %}</span>{% endif %}
+    {% if c.beta %}<span class="badge outline">Bêta</span>{% endif %}
+    {% for t in c.tags_list[:3] %}<span class="badge">{{ t }}</span>{% endfor %}
+    {% if c.is_example %}<span class="badge info">Exemple</span>{% endif %}
+  </div>
+  {% endif %}
+</a>
+{%- endmacro %}
+
+{% macro action_cell(c) -%}
+{% if c.next_action %}<span class="{{ 'muted' if c.action_status == 'later' else '' }}">{{ c.next_action }}</span>{% else %}<span class="faint">—</span>{% endif %}
+{%- endmacro %}

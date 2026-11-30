@@ -91,7 +91,9 @@ def _decorate(a: dict[str, Any], s: dict[str, Any] | None = None, today: date | 
     last = a.get("last_day")
     a["days_since_data"] = (today - metrics.to_day(last)).days if last else None
     a["stale"] = a["days_since_data"] is None or a["days_since_data"] > STALE_DAYS
-    if a["last_error"]:
+    if a.get("is_demo"):
+        a["status"], a["status_tone"] = "Démo", "info"
+    elif a["last_error"]:
         a["status"], a["status_tone"] = "Erreur", "bad"
     elif a["connected"]:
         a["status"], a["status_tone"] = "API", "good"
