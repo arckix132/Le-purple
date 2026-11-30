@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}Dépenses{% endblock %}
+{% block heading %}Dépenses{% endblock %}
+{% block actions %}
+  <button class="btn" data-action="new-expense">{{ icon('plus', 16) }} Dépense</button>
+  <button class="btn primary" data-action="new-sub">{{ icon('plus', 16) }} Abonnement</button>
+{% endblock %}
+{% block content %}
+<div class="grid grid-4" style="margin-bottom:16px">
+  <div class="stat"><div class="stat-label">Abonnements / mois</div><div class="stat-value">{{ (summary.monthly_cents / 100) | eur }}</div><div class="stat-foot">{{ summary.count }} actifs</div></div>
+  <div class="stat"><div class="stat-label">Sur un an</div><div class="stat-value">{{ (summary.yearly_cents / 100) | eur(0) }}</div><div class="stat-foot">au rythme actuel</div></div>
+  <div class="stat"><div class="stat-label">Dont pro / mois</div><div class="stat-value">{{ (summary.monthly_pro_cents / 100) | eur }}</div><div class="stat-foot">à couvrir par le CA</div></div>
+  <div class="stat"><div class="stat-label">Dépensé ce mois</div><div class="stat-value">{{ (summary.this_month_cents / 100) | eur }}</div><div class="stat-foot">dépenses enregistrées</div></div>
+</div>
+
+{% if summary.soon %}
+<div class="callout warn" style="margin-bottom:16px">{{ icon('clock') }}
+  <div>Bientôt prélevé :
+  {% for s in summary.soon %}<b>{{ s.name }}</b> {{ (s.amount_cents / 100) | eur }} le {{ s.next_renewal | date_fr(False) }}{% if not loop.last %} · {% endif %}{% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<nav class="tabs">
+  <a class="tab {% if tab == 'abonnements' %}on{% endif %}" href="?tab=abonnements">Abonnements</a>
+  <a class="tab {% if tab == 'depenses' %}on{% endif %}" href="?tab=depenses&year={{ year }}">Dépenses {{ year }}</a>
+  <a class="tab {% if tab == 'analyse' %}on{% endif %}" href="?tab=analyse">Analyse</a>
+</nav>
+
+{% if tab == 'abonnements' %}
+  {% if subs %}
+  <div class="card flush"><div class="table-wrap">
+    <table class="table">
+      <thead><tr><th data-sort="text">Nom</th><th data-sort="text">Catégorie</th><th class="num" data-sort="num">Montant</th><th class="num" data-sort="num">/ mois</th><th data-sort="text">Prochain prélèvement</th><th></th><th></th></tr></thead>
+      <tbody>
+      {% for s in subs %}
+        <tr class="{% if not s.active %}faint{% endif %}" data-sub='{{ s | tojson | forceescape }}'>
+          <td><b>{{ s.name }}</b>{% if s.scope == 'perso' %} <span class="badge outline">perso</span>{% endif %}{% if s.notes %}<div class="small muted">{{ s.notes }}</div>{% endif %}</td>
+          <td class="muted">{{ s.category }}</td>
+          <td class="num nowrap" data-value="{{ s.amount_cents }}">{{ (s.amount_cents / 100) | eur }} <span class="muted small">/ {{ s.period_label }}</span></td>
+          <td class="num" data-value="{{ s.monthly_cents }}">{{ (s.monthly_cents / 100) | eur }}</td>
+          <td data-value="{{ s.next_renewal or '9999' }}">
+            {% if not s.active %}<span class="badge">résilié</span>
+            {% elif s.next_renewal %}{{ s.next_renewal | date_fr }}
+              {% if s.days_left <= 3 %}<span class="badge warn">J-{{ s.days_left }}</span>{% elif s.days_left <= 14 %}<span class="badge">J-{{ s.days_left }}</span>{% endif %}
+            {% else %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td>{% if s.manage_url %}<a class="link small" href="{{ s.manage_url }}" target="_blank" rel="noopener">Gérer</a>{% endif %}</td>
+          <td class="actions">
+            {% if s.active %}<button class="btn sm" data-action="paid" title="Enregistrer le prélèvement et passer à l'échéance suivante">{{ icon('check', 14) }} Payé</button>{% endif %}
+            <button class="icon-btn" data-action="edit-sub" aria-label="Modifier">{{ icon('edit', 16) }}</button>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% else %}
+  <div class="empty">{{ icon('euro', 28) }}<h3>Aucun abonnement suivi</h3><p>Ajoute tes abonnements (logiciels, hébergement, distribution musicale…) pour voir ce qu'ils te coûtent par mois et être prévenu avant chaque prélèvement.</p><button class="btn primary" data-action="new-sub">Ajouter un abonnement</button></div>
+  {% endif %}
+
+{% elif tab == 'depenses' %}
+  <div class="row" style="margin-bottom:12px">
+    <div class="seg">{% for y in [year - 1, year] %}<button class="{% if y == year %}on{% endif %}" onclick="location.href='?tab=depenses&year={{ y }}'">{{ y }}</button>{% endfor %}</div>
+    <span class="spacer"></span>
+    <a class="btn sm" href="/api/depenses/expenses.csv?year={{ year }}">{{ icon('download', 14) }} Export CSV</a>
+  </div>
+  {% if expenses %}
+  <div class="card flush"><div class="table-wrap">
+    <table class="table">
+      <thead><tr><th data-sort="text">Date</th><th data-sort="text">Libellé</th><th data-sort="text">Catégorie</th><th class="num" data-sort="num">Montant</th><th></th></tr></thead>
+      <tbody>
+      {% for e in expenses %}
+        <tr data-exp='{{ e | tojson | forceescape }}'>
+          <td data-value="{{ e.day }}" class="nowrap">{{ e.day | date_fr }}</td>
+          <td>{{ e.label }}{% if e.scope == 'perso' %} <span class="badge outline">perso</span>{% endif %}{% if e.notes %}<div class="small muted">{{ e.notes }}</div>{% endif %}</td>
+          <td class="muted">{{ e.category }}</td>
+          <td class="num" data-value="{{ e.amount_cents }}">{{ (e.amount_cents / 100) | eur }}</td>
+          <td class="actions"><button class="icon-btn" data-action="edit-exp" aria-label="Modifier">{{ icon('edit', 16) }}</button></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% else %}
+  <div class="empty">{{ icon('inbox', 28) }}<h3>Aucune dépense en {{ year }}</h3><p>Note ici le matériel, les pubs, les prods achetées, les déplacements. Le bouton « Payé » d'un abonnement crée aussi la dépense.</p><button class="btn primary" data-action="new-expense">Ajouter une dépense</button></div>
+  {% endif %}
+
+{% else %}
+  <div class="grid grid-2">
+    <section class="card">
+      <header class="card-head"><h2 class="card-title">{{ icon('chart', 16) }} Dépenses des 12 derniers mois</h2></header>
+      <div id="chart-months"></div>
+    </section>
+    <section class="card">
+      <header class="card-head"><h2 class="card-title">{{ icon('grid', 16) }} Abonnements par catégorie (par mois)</h2></header>
+      {% if summary.by_category %}
+      <div class="stack" style="gap:10px">
+      {% for cat, cents in summary.by_category %}
+        <div>
+          <div class="row between small"><span>{{ cat }}</span><b class="tabular">{{ (cents / 100) | eur }}</b></div>
+          <div class="progress"><i style="width: {{ (100 * cents / summary.monthly_cents) | round(1) if summary.monthly_cents else 0 }}%"></i></div>
+        </div>
+      {% endfor %}
+      </div>
+      {% else %}<p class="muted">Aucun abonnement actif.</p>{% endif %}
+    </section>
+  </div>
+{% endif %}
+
+<dialog class="modal" id="dlg-sub">
+  <form id="form-sub">
+    <div class="modal-head"><h2>Abonnement</h2><button type="button" class="icon-btn" data-close>{{ icon('x') }}</button></div>
+    <div class="modal-body form-grid">
+      <label class="field full"><span>Nom</span><input class="input" name="name" required placeholder="DistroKid, Splice, Canva…"></label>
+      <label class="field"><span>Montant TTC</span><input class="input" name="amount" inputmode="decimal" placeholder="9,99" required></label>
+      <label class="field"><span>Tous les</span><select class="select" name="period">{% for k, v in periods.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Prochain prélèvement</span><input class="input" type="date" name="next_renewal"></label>
+      <label class="field"><span>Catégorie</span><select class="select" name="category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Usage</span><select class="select" name="scope"><option value="pro">Pro</option><option value="perso">Perso</option></select></label>
+      <label class="field"><span>Moyen de paiement</span><input class="input" name="payment" placeholder="Carte •••• 1234"></label>
+      <label class="field full"><span>Lien pour gérer / résilier</span><input class="input" name="manage_url" type="url" placeholder="https://"></label>
+      <label class="field full"><span>Notes</span><textarea class="textarea" name="notes" rows="2"></textarea></label>
+      <label class="check full"><input type="checkbox" name="active" checked> Actif</label>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn danger" data-action="delete-sub">Supprimer</button><span class="spacer"></span><button type="button" class="btn" data-close>Annuler</button><button class="btn primary">Enregistrer</button></div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="dlg-exp">
+  <form id="form-exp">
+    <div class="modal-head"><h2>Dépense</h2><button type="button" class="icon-btn" data-close>{{ icon('x') }}</button></div>
+    <div class="modal-body form-grid">
+      <label class="field full"><span>Libellé</span><input class="input" name="label" required placeholder="Micro, prod achetée, pub Instagram…"></label>
+      <label class="field"><span>Montant TTC</span><input class="input" name="amount" inputmode="decimal" required></label>
+      <label class="field"><span>Date</span><input class="input" type="date" name="day" required></label>
+      <label class="field"><span>Catégorie</span><select class="select" name="category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Usage</span><select class="select" name="scope"><option value="pro">Pro</option><option value="perso">Perso</option></select></label>
+      <label class="field full"><span>Notes</span><textarea class="textarea" name="notes" rows="2"></textarea></label>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn danger" data-action="delete-exp">Supprimer</button><span class="spacer"></span><button type="button" class="btn" data-close>Annuler</button><button class="btn primary">Enregistrer</button></div>
+  </form>
+</dialog>
+{% endblock %}
+{% block scripts %}
+<script src="/static/charts.js"></script>
+<script>
+(() => {
+  const { $, api, toast, formData, fillForm, isoDay } = OS;
+  const dlgSub = $("#dlg-sub"), formSub = $("#form-sub"), dlgExp = $("#dlg-exp"), formExp = $("#form-exp");
+  let subId = null, expId = null;
+  const euros = c => (c / 100).toFixed(2).replace(".", ",");
+
+  function openSub(sub) {
+    subId = sub ? sub.id : null;
+    formSub.reset();
+    fillForm(formSub, sub ? { ...sub, amount: euros(sub.amount_cents), active: !!sub.active } : { period: "month", scope: "pro", active: true, category: "IA & logiciels" });
+    $("[data-action=delete-sub]", formSub).classList.toggle("hidden", !sub);
+    dlgSub.showModal();
+  }
+  function openExp(exp) {
+    expId = exp ? exp.id : null;
+    formExp.reset();
+    fillForm(formExp, exp ? { ...exp, amount: euros(exp.amount_cents) } : { day: isoDay(), scope: "pro", category: "Autre" });
+    $("[data-action=delete-exp]", formExp).classList.toggle("hidden", !exp);
+    dlgExp.showModal();
+  }
+
+  document.addEventListener("click", async e => {
+    const b = e.target.closest("[data-action]"); if (!b) return;
+    const row = b.closest("tr");
+    const act = b.dataset.action;
+    if (act === "new-sub") openSub(null);
+    if (act === "new-expense") openExp(null);
+    if (act === "edit-sub") openSub(JSON.parse(row.dataset.sub));
+    if (act === "edit-exp") openExp(JSON.parse(row.dataset.exp));
+    if (act === "paid") {
+      const sub = JSON.parse(row.dataset.sub);
+      const r = await api(`/api/depenses/subscriptions/${sub.id}/paid`, { method: "POST" });
+      toast(`${sub.name} enregistré. Prochain prélèvement : ${OS.date(r.next_renewal)}`, "good");
+      setTimeout(() => location.reload(), 700);
+    }
+    if (act === "delete-sub" && subId && confirm("Supprimer cet abonnement ? Les dépenses déjà enregistrées restent.")) {
+      await api(`/api/depenses/subscriptions/${subId}`, { method: "DELETE" }); location.reload();
+    }
+    if (act === "delete-exp" && expId && confirm("Supprimer cette dépense ?")) {
+      await api(`/api/depenses/expenses/${expId}`, { method: "DELETE" }); location.reload();
+    }
+  });
+
+  formSub.addEventListener("submit", async e => {
+    e.preventDefault();
+    const body = formData(formSub);
+    await api(subId ? `/api/depenses/subscriptions/${subId}` : "/api/depenses/subscriptions", { method: subId ? "PUT" : "POST", body });
+    location.reload();
+  });
+  formExp.addEventListener("submit", async e => {
+    e.preventDefault();
+    await api(expId ? `/api/depenses/expenses/${expId}` : "/api/depenses/expenses", { method: expId ? "PUT" : "POST", body: formData(formExp) });
+    location.reload();
+  });
+
+  const chart = $("#chart-months");
+  if (chart) {
+    const s = {{ summary | tojson }};
+    const M = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+    Charts.bar(chart, {
+      labels: s.months.map(m => M[+m.slice(5) - 1]),
+      series: [{ name: "Pro", values: s.spent_pro.map(c => c / 100) }, { name: "Perso", values: s.spent_perso.map(c => c / 100) }],
+      stacked: true, format: v => OS.eur(v, 0),
+    });
+  }
+})();
+</script>
+{% endblock %}

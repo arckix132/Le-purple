@@ -6,11 +6,12 @@
   const NS = "http://www.w3.org/2000/svg";
   const fmtDefault = v => (window.OS ? OS.compact(v) : String(v));
 
+  /** Plus petit maximum >= v dont le quart est un pas « rond » (1, 2, 2,5, 5 × 10^n) : graduations lisibles. */
   function niceMax(v) {
-    if (v <= 0) return 1;
-    const p = Math.pow(10, Math.floor(Math.log10(v)));
-    for (const m of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= v) return m * p;
-    return 10 * p;
+    if (v <= 0) return 4;
+    const raw = v / 4, p = Math.pow(10, Math.floor(Math.log10(raw)));
+    for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= raw) return m * p * 4;
+    return 40 * p;
   }
 
   function frame(el, { height = 220, labels, series, format = fmtDefault, minZero = true }) {
