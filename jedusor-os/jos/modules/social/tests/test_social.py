@@ -459,7 +459,7 @@ def test_demo_data_full_pages_and_removal(client, clean):
     assert {s["name"] for s in d["charts"]["followers"]["series"]} == {"Instagram", "TikTok", "YouTube"}
     assert len(d["charts"]["views"]["labels"]) >= 5 and d["insights"]
     page = client.get("/social?periode=90").text
-    assert "Audience totale" in page and "Meilleur post du mois" in page and "Top posts" in page and "Données de démo" not in page or True
+    assert "Audience totale" in page and "Meilleur post du mois" in page and "Top posts" in page
     assert "données de démo" in page.lower() and "Engagement = (likes" in page
     client_acc = next(a for a in service.list_accounts() if a["client_of"])
     assert client.get(f"/social?compte={client_acc['id']}&periode=7").status_code == 200
