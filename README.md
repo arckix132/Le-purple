@@ -24,7 +24,9 @@ Il faut Node 20 ou plus. Il n'y a aucune dépendance à installer.
 | `public/records.mjs` | Titres de fin de partie et records de l'appareil. |
 | `server/` | Petit serveur Node : fichiers statiques, `/api/rooms`, `/api/account`, `/api/social`. |
 
-Le serveur garde ses données en mémoire et les écrit dans `.data/store.json` (variable `DATA_FILE` pour changer l'emplacement, vide pour ne rien écrire). `GOOGLE_CLIENT_ID` active le bouton Google côté client, mais la vérification du jeton Google n'est pas branchée dans ce serveur.
+Le serveur garde ses données en mémoire et les écrit dans `.data/store.json` (variable `DATA_FILE` pour changer l'emplacement, vide pour ne rien écrire). Les connexions sont limitées (10 échecs / 15 min par IP, 5 par adresse e-mail, 10 inscriptions / h par IP). Derrière un proxy ou un hébergeur (Render, Railway, nginx…), lancer avec `TRUST_PROXY=1` pour que l'IP réelle soit lue dans `X-Forwarded-For`, sinon tous les joueurs partagent l'IP du proxy.
+
+`GOOGLE_CLIENT_ID` active le bouton Google côté client, mais la vérification du jeton Google n'est pas branchée dans ce serveur.
 
 ## Compatibilité avec le site en ligne
 

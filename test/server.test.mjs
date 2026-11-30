@@ -88,3 +88,27 @@ test('static files and path traversal', async () => {
     assert.notEqual((await fetch(base + '/..%2Fpackage.json')).status, 200);
   } finally { await close(); }
 });
+
+test('login is rate limited per e-mail and per IP', async () => {
+  const {base, close} = await boot();
+  try {
+    const post = body => fetch(base + '/api/account', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    assert.equal((await post({type: 'register', name: 'Zoé', email: 'zoe@example.com', password: 'motdepasse123'})).status, 200);
+    for (let i = 0; i < 5; i++) assert.equal((await post({type: 'login', email: 'zoe@example.com', password: 'mauvais-mdp'})).status, 401);
+    const blocked = await post({type: 'login', email: 'zoe@example.com', password: 'motdepasse123'});
+    assert.equal(blocked.status, 429, 'even the right password waits once the e-mail is locked');
+    assert.ok(Number(blocked.headers.get('retry-after')) > 0);
+    for (let i = 0; i < 5; i++) await post({type: 'login', email: `x${i}@example.com`, password: 'mauvais-mdp'});
+    assert.equal((await post({type: 'login', email: 'autre@example.com', password: 'mauvais-mdp'})).status, 429, 'IP limit');
+  } finally { await close(); }
+});
+
+test('limiter window slides', async () => {
+  const {createLimiter} = await import('../server/server.mjs');
+  let t = 0;
+  const l = createLimiter(2, 1000, () => t);
+  l.hit('a'); l.hit('a');
+  assert.ok(l.check('a') > 0);
+  t = 1001;
+  assert.equal(l.check('a'), 0);
+});

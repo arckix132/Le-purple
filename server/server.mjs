@@ -33,10 +33,37 @@ function readBody(req) {
   });
 }
 
-export function createApp({dataFile = null, googleClientId = null} = {}) {
+// Fenêtre glissante en mémoire : suffit pour un seul processus Node.
+export function createLimiter(limit, windowMs, now = () => Date.now()) {
+  const hits = new Map();
+  return {
+    /** Renvoie le nombre de secondes à attendre si la clé a dépassé la limite, sinon 0. */
+    check(key) {
+      const t = now();
+      const recent = (hits.get(key) || []).filter(at => t - at < windowMs);
+      hits.set(key, recent);
+      return recent.length >= limit ? Math.ceil((recent[0] + windowMs - t) / 1000) : 0;
+    },
+    hit(key) {
+      const list = hits.get(key) || [];
+      list.push(now());
+      hits.set(key, list);
+      if (hits.size > 10000) for (const [k, v] of hits) if (!v.length || now() - v.at(-1) > windowMs) hits.delete(k);
+    },
+    reset(key) { hits.delete(key); },
+  };
+}
+
+export function createApp({dataFile = null, googleClientId = null, trustProxy = false, now} = {}) {
   const store = createStore(dataFile);
   const rooms = createRooms(store);
   const accounts = createAccounts(store, rooms);
+  // Anti-forçage : 10 échecs de connexion / 15 min par IP, 5 par adresse e-mail, 10 inscriptions / h par IP.
+  const loginByIp = createLimiter(10, 15 * 60 * 1000, now);
+  const loginByEmail = createLimiter(5, 15 * 60 * 1000, now);
+  const registerByIp = createLimiter(10, 60 * 60 * 1000, now);
+  const clientIp = req => (trustProxy && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '?';
+  const tooMany = seconds => Object.assign(Error(`Trop de tentatives. Réessaie dans ${Math.ceil(seconds / 60)} min.`), {status: 429, retryAfter: seconds});
 
   const json = (res, status, body, headers = {}) => {
     res.writeHead(status, {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers});
@@ -69,7 +96,24 @@ export function createApp({dataFile = null, googleClientId = null} = {}) {
       }
       if (body?.type === 'google') return json(res, 501, {error: 'La connexion Google n’est pas configurée sur ce serveur.'});
       if (body?.type === 'register' || body?.type === 'login') {
-        const account = await accounts[body.type](body);
+        const ip = clientIp(req);
+        const email = String(body.email || '').trim().toLowerCase();
+        if (body.type === 'register') {
+          const wait = registerByIp.check(ip);
+          if (wait) throw tooMany(wait);
+          registerByIp.hit(ip);
+        } else {
+          const wait = Math.max(loginByIp.check(ip), loginByEmail.check(email));
+          if (wait) throw tooMany(wait);
+        }
+        let account;
+        try {
+          account = await accounts[body.type](body);
+        } catch (error) {
+          if (body.type === 'login' && error.status === 401) { loginByIp.hit(ip); loginByEmail.hit(email); }
+          throw error;
+        }
+        if (body.type === 'login') loginByEmail.reset(email);
         return json(res, 200, {account: accounts.publicAccount(account)}, {'Set-Cookie': cookie(req, accounts.openSession(account.id))});
       }
       return json(res, 400, {error: 'Action inconnue.'});
@@ -110,7 +154,8 @@ export function createApp({dataFile = null, googleClientId = null} = {}) {
     } catch (error) {
       const status = error.status && error.status < 600 ? error.status : 500;
       if (status === 500) console.error(error);
-      json(res, status, {error: status === 500 ? 'Le serveur a eu un souci. Réessaie.' : error.message});
+      json(res, status, {error: status === 500 ? 'Le serveur a eu un souci. Réessaie.' : error.message},
+        error.retryAfter ? {'Retry-After': String(error.retryAfter)} : {});
     }
   };
   return {handler, store};
@@ -121,6 +166,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const {handler, store} = createApp({
     dataFile: process.env.DATA_FILE ?? path.join(here, '..', '.data', 'store.json'),
     googleClientId: process.env.GOOGLE_CLIENT_ID || null,
+    trustProxy: process.env.TRUST_PROXY === '1',
   });
   const server = http.createServer(handler).listen(port, () => console.log(`Le Purple tourne sur http://localhost:${port}`));
   const stop = () => { store.flush(); server.close(() => process.exit(0)); };
