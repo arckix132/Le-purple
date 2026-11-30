@@ -24,6 +24,7 @@
     </div>
     <div class="modal-foot">
       <button type="button" class="btn danger hidden" data-delete-account>{{ icon('trash', 15) }} Supprimer</button>
+      <button type="button" class="btn ghost hidden" data-archive-account>Archiver</button>
       <span class="spacer"></span>
       <button type="button" class="btn" data-close>Annuler</button>
       <button class="btn primary">Enregistrer</button>
@@ -88,3 +89,4 @@
     </form>
   </div>
 </dialog>
+<script type="application/json" id="social-accounts">{{ all_accounts | tojson }}</script>

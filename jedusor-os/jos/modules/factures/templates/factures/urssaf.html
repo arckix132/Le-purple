@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}URSSAF & CA{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/factures/factures.css">{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/factures">Factures</a></div>{% endblock %}
+{% block heading %}URSSAF & chiffre d'affaires {{ d.year }}{% endblock %}
+{% block actions %}
+<div class="seg">{% for y in years %}<a href="/factures/urssaf?year={{ y }}"><button type="button" class="{% if y == d.year %}on{% endif %}">{{ y }}</button></a>{% endfor %}</div>
+<a class="btn" href="/factures/urssaf/recettes.csv?year={{ d.year }}">{{ icon('download', 16) }} Livre des recettes (CSV)</a>
+{% endblock %}
+{% block content %}
+{% include "factures/_tabs.html" %}
+<div id="fac" data-page="urssaf"></div>
+<script type="application/json" id="fac-data">{{ {"chart": chart, "rates": d.rates, "thresholds": d.thresholds["values"]} | tojson }}</script>
+<div class="callout warn" style="margin-bottom:16px">{{ icon('alert', 16) }}<div>Estimations sur le CA <b>encaissé</b> (base de la déclaration micro). Taux par défaut datés du {{ d.rates.valid_from | date_fr }} : à vérifier sur <b>autoentrepreneur.urssaf.fr</b> ; seuils à vérifier sur impots.gouv.fr. La déclaration se fait sur le site de l'URSSAF, pas ici.</div></div>
+<div class="grid grid-4" style="margin-bottom:16px">
+  <div class="stat"><div class="stat-label">CA encaissé {{ d.year }}</div><div class="stat-value">{{ (d.ca_total / 100) | eur }}</div><div class="stat-foot">{% for n in ['vente','bic','bnc'] if d.ca[n] %}{{ natures_short[n] }} {{ (d.ca[n] / 100) | eur(0) }}{% if not loop.last %} · {% endif %}{% else %}Aucun encaissement{% endfor %}</div></div>
+  <div class="stat"><div class="stat-label">Cotisations estimées</div><div class="stat-value">{{ (d.cotisations.total / 100) | eur }}</div><div class="stat-foot">sociales {{ (d.cotisations.social / 100) | eur(0) }} · CFP {{ (d.cotisations.cfp / 100) | eur(0) }}{% if d.cotisations.vl %} · impôt (VL) {{ (d.cotisations.vl / 100) | eur(0) }}{% endif %}</div></div>
+  <div class="stat"><div class="stat-label">Reste après cotisations</div><div class="stat-value">{{ (d.net_cents / 100) | eur }}</div><div class="stat-foot">{% if s.versement_liberatoire %}impôt sur le revenu déjà inclus (VL){% else %}avant impôt sur le revenu{% endif %}</div></div>
+  <div class="stat"><div class="stat-label">Prochaine déclaration</div><div class="stat-value" style="font-size:20px">{{ d.next.label }}</div><div class="stat-foot">avant le {{ d.next.deadline | date_fr }} · {% if d.next.days_left == 0 %}aujourd'hui{% else %}J-{{ d.next.days_left }}{% endif %} ({{ d.frequency }})</div></div>
+</div>
+{% if d.acre_window %}<div class="callout" style="margin-bottom:16px">{{ icon('sparkle', 16) }}<div>ACRE : exonération de {{ d.acre_reduction | int }} % des cotisations sociales du {{ d.acre_window[0] | date_fr }} au {{ d.acre_window[1] | date_fr }}.</div></div>{% endif %}
+{% for tone, text in d.thresholds.alerts %}<div class="callout {{ tone }}" style="margin-bottom:10px">{{ icon('alert', 16) }}<div>{{ text }}</div></div>{% endfor %}
+<div class="grid grid-2" style="margin-bottom:16px">
+  <section class="card"><header class="card-head"><h2 class="card-title">{{ icon('chart', 16) }} CA encaissé par mois (HT)</h2></header>
+    {% if d.ca_total %}<div id="ca-chart"></div>{% else %}<div class="empty small">Pas encore d'encaissement en {{ d.year }}. Enregistre les paiements sur tes factures pour alimenter ce tableau.</div>{% endif %}</section>
+  <section class="card"><header class="card-head"><h2 class="card-title">{{ icon('target', 16) }} Plafonds et seuils</h2></header>
+    <div class="stack" style="gap:14px">
+    {% for g in d.thresholds.gauges %}
+      <div>
+        <div class="row between small"><b>{{ g.label }}</b><span class="num">{{ (g.value_cents / 100) | eur(0) }} / {{ (g.limit_cents / 100) | eur(0) }}{% if g.majore_cents %} <span class="muted">(majoré {{ (g.majore_cents / 100) | eur(0) }})</span>{% endif %}</span></div>
+        <div class="progress {{ g.level }}" style="margin:6px 0 3px"><i style="width:{{ g.pct }}%"></i></div>
+        <div class="muted small">{{ g.pct_raw | num(1) }} % · {{ g.hint }}</div>
+      </div>
+    {% endfor %}
+    {% if d.thresholds.prorata < 1 %}<p class="small muted" style="margin:0">Année de début d'activité : plafonds proratisés ({{ (d.thresholds.prorata * 100) | num(0) }} % de l'année).</p>{% endif %}
+    </div></section>
+</div>
+<section class="card flush" style="margin-bottom:16px">
+  <header class="card-head"><h2 class="card-title">{{ icon('calendar', 16) }} Déclarations {{ d.frequency }}s</h2></header>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Période</th><th>Date limite</th><th class="num">Vente BIC</th><th class="num">Services BIC</th><th class="num">BNC</th><th class="num">Total à déclarer</th><th class="num">Cotisations est.</th><th>État</th></tr></thead>
+    <tbody>{% for p in d.periods %}<tr>
+      <td><b>{{ p.label }}</b>{% if p.cotisations.acre %} <span class="badge accent">ACRE</span>{% endif %}</td><td>{{ p.deadline | date_fr }}</td>
+      <td class="num">{{ (p.ca.vente / 100) | eur }}</td><td class="num">{{ (p.ca.bic / 100) | eur }}</td><td class="num">{{ (p.ca.bnc / 100) | eur }}</td>
+      <td class="num"><b>{{ (p.total / 100) | eur(0) }}</b></td><td class="num">{{ (p.cotisations.total / 100) | eur }}</td>
+      <td><span class="badge {{ p.state_tone }}">{{ p.state_label }}</span></td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="small muted" style="padding:0 16px 12px;margin:0">L'URSSAF demande des montants arrondis à l'euro. Première déclaration : règles particulières selon la date de début d'activité.</p>
+</section>
+<section class="card">
+  <header class="card-head"><h2 class="card-title">{{ icon('settings', 16) }} Taux appliqués</h2><span class="spacer"></span><button class="btn sm" data-open="rates-dialog">Modifier</button></header>
+  <table class="table"><thead><tr><th>Nature</th><th class="num">Cotisations sociales</th><th class="num">CFP</th><th class="num">Versement libératoire</th></tr></thead>
+  <tbody>{% for n in ['vente','bic','bnc'] %}<tr><td>{{ natures[n] }}</td><td class="num">{{ d.rates.social[n].replace('.', ',') }} %</td><td class="num">{{ d.rates.cfp[n].replace('.', ',') }} %</td><td class="num">{{ d.rates.vl[n].replace('.', ',') }} %{% if not s.versement_liberatoire %} <span class="muted small">(non opté)</span>{% endif %}</td></tr>{% endfor %}</tbody></table>
+  <p class="small muted" style="margin:10px 0 0">Source : {{ d.rates.source }}. ACRE : {{ d.rates.acre_reduction }} % d'exonération pour un début d'activité depuis le 1er juillet 2025 ({{ d.rates.acre_reduction_before_2025_07 }} % avant).</p>
+</section>
+<dialog class="modal wide" id="rates-dialog">
+  <form id="rates-form" onsubmit="return false">
+  <div class="modal-head"><h2>Taux et seuils</h2><button class="icon-btn" type="button" data-close>{{ icon('x') }}</button></div>
+  <div class="modal-body">
+    <table class="table"><thead><tr><th>Nature</th><th>Sociales %</th><th>CFP %</th><th>VL %</th></tr></thead><tbody>
+    {% for n in ['vente','bic','bnc'] %}<tr><td>{{ natures_short[n] }}</td>{% for k in ['social','cfp','vl'] %}<td><input class="input sm" name="{{ k }}.{{ n }}" value="{{ d.rates[k][n] }}" placeholder="{{ defaults[k][n] }}"></td>{% endfor %}</tr>{% endfor %}
+    </tbody></table>
+    <div class="form-grid" style="margin-top:14px">
+      {% for k, label in [('micro_total','Plafond micro total (€)'),('micro_services','Plafond micro services (€)'),('tva_total','Seuil TVA total (€)'),('tva_total_majore','Seuil TVA total majoré (€)'),('tva_services','Seuil TVA services (€)'),('tva_services_majore','Seuil TVA services majoré (€)')] %}
+      <label class="field"><span>{{ label }}</span><input class="input sm" name="th.{{ k }}" value="{{ d.thresholds['values'][k] }}" placeholder="{{ thresholds_defaults[k] }}"></label>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="modal-foot"><button class="btn ghost" type="button" id="rates-reset">Revenir aux défauts {{ d.rates.valid_from[:4] }}</button><span class="spacer"></span><button class="btn" type="button" data-close>Annuler</button><button class="btn primary" type="submit">Enregistrer</button></div>
+  </form>
+</dialog>
+{% endblock %}
+{% block scripts %}<script src="/static/charts.js"></script><script type="module" src="/static/factures/factures.js"></script>{% endblock %}

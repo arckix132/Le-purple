@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% import "sorties/_macros.html" as m %}
 {% block title %}Sorties{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/sorties/sorties.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="/sorties/assets/sorties.css">{% endblock %}
 {% block crumbs %}<div class="crumb">Musique</div>{% endblock %}
 {% block heading %}Sorties{% endblock %}
 {% block actions %}
@@ -141,4 +141,4 @@
   <div class="modal-body">{{ m.plan_form(templates, suggested_date, default_template, tracks=tracks, projects=projects) }}</div>
 </dialog>
 {% endblock %}
-{% block scripts %}<script type="module" src="/static/sorties/sorties.js"></script>{% endblock %}
+{% block scripts %}<script type="module" src="/sorties/assets/sorties.js"></script>{% endblock %}

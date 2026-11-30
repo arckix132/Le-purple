@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Carnet{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/carnet/carnet.css">{% endblock %}
+{% block heading %}Carnet{% endblock %}
+{% block actions %}
+  <a class="btn ghost" href="/carnet/idees">{{ icon('sparkle', 16) }} Banque d'idées</a>
+  <label class="btn" title="Importer des fichiers .txt ou .md">{{ icon('upload', 16) }} Importer
+    <input type="file" id="import-input" accept=".txt,.md,.markdown,text/plain,text/markdown" multiple hidden>
+  </label>
+  <button class="btn primary" id="new-text" type="button">{{ icon('plus', 16) }} Nouveau texte</button>
+{% endblock %}
+{% block content %}
+<div class="tabs"><a class="tab on" href="/carnet">Textes</a><a class="tab" href="/carnet/idees">Idées</a></div>
+<form class="row carnet-filters" id="filters" autocomplete="off">
+  <div class="searchbox" style="flex:1;min-width:220px">{{ icon('search', 15) }}
+    <input class="input" type="search" name="q" value="{{ q }}" placeholder="Chercher dans les titres et les paroles…">
+  </div>
+  <select class="select" name="sort" style="width:auto">
+    {% for k, label in [('recent','Modifiés récemment'),('ancien','Modifiés il y a longtemps'),('titre','Titre'),('cree','Créés récemment'),('mesures','Nombre de mesures')] %}
+      <option value="{{ k }}" {% if sort == k %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <div class="seg" id="status-seg">
+    <button type="button" data-status="" class="{% if not status %}on{% endif %}">Tous</button>
+    {% for k, label in statuses.items() %}<button type="button" data-status="{{ k }}" class="{% if status == k %}on{% endif %}">{{ label }}</button>{% endfor %}
+  </div>
+  <input type="hidden" name="status" value="{{ status }}">
+  <input type="hidden" name="tag" value="{{ tag }}">
+</form>
+{% if tags %}
+<div class="row carnet-tags" id="tag-chips">
+  {% for t in tags %}<button type="button" class="chip {% if tag == t %}on{% endif %}" data-tag="{{ t }}">{{ t }}</button>{% endfor %}
+</div>
+{% endif %}
+<div id="cards">{% include "carnet/_cards.html" %}</div>
+{% if has_seed %}<p class="small muted carnet-seed-note">Le texte « Exemple » montre la coloration des rimes. <button type="button" class="link" id="remove-seed" style="background:none;border:0;padding:0;font:inherit;cursor:pointer">Supprimer l'exemple</button></p>{% endif %}
+<div class="carnet-drop" id="drop" hidden><div>{{ icon('upload', 28) }}<b>Dépose tes fichiers .txt ou .md</b><span>Chaque fichier devient un texte. Les titres Markdown « ## Couplet » deviennent des sections.</span></div></div>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/carnet/list.js"></script>{% endblock %}

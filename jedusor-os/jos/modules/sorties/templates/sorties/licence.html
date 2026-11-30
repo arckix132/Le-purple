@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% import "sorties/_macros.html" as m %}
 {% block title %}{{ title }} · Sorties{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/sorties/sorties.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="/sorties/assets/sorties.css">{% endblock %}
 {% block crumbs %}<div class="crumb"><a href="/sorties">Sorties</a> / <a href="/sorties/licences">Licences</a></div>{% endblock %}
 {% block heading %}{{ title }}{% endblock %}
 {% block actions %}{% if lic.id %}<a class="btn primary" href="/sorties/licences/{{ lic.id }}/contrat.pdf" target="_blank">{{ icon('download', 15) }} PDF à signer</a>{% endif %}{% endblock %}
@@ -88,4 +88,4 @@
 </div>
 <datalist id="s-tracks">{% for t in tracks %}<option value="{{ t.title }}" data-id="{{ t.id }}">{% endfor %}</datalist>
 {% endblock %}
-{% block scripts %}<script type="module" src="/static/sorties/sorties.js"></script>{% endblock %}
+{% block scripts %}<script type="module" src="/sorties/assets/sorties.js"></script>{% endblock %}

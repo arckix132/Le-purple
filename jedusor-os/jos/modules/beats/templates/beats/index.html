@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Beat Digger{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/beats/beats.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="/beats/assets/beats.css">{% endblock %}
 {% block crumbs %}<div class="crumb">Musique · {{ stats.total }} prod{{ 's' if stats.total != 1 }} dans la bibliothèque</div>{% endblock %}
 {% block heading %}Beat Digger{% endblock %}
 {% block actions %}
@@ -391,4 +391,4 @@
 <div class="bd-drop hidden" id="bd-drop"><div>{{ icon('upload', 28) }}<b>Dépose tes fichiers audio</b><span class="muted">Ils seront copiés dans la bibliothèque et analysés</span></div></div>
 <script id="bd-boot" type="application/json">{{ boot | safe }}</script>
 {% endblock %}
-{% block scripts %}<script src="/static/beats/beats.js"></script>{% endblock %}
+{% block scripts %}<script src="/beats/assets/beats.js"></script>{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "social/_base.html" %}
+{% block title %}Idées et hooks · Réseaux{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/social">Réseaux</a></div>{% endblock %}
+{% block heading %}Idées et hooks{% endblock %}
+{% block actions %}<button class="btn primary" data-new-idea>{{ icon('plus', 16) }} Nouvelle idée</button>{% endblock %}
+{% block page %}
+<div class="soc-toolbar">
+  <a class="chip {{ 'on' if not pillar }}" href="?type={{ kind }}">Tous</a>
+  {% for p in pillars %}<a class="chip {{ 'on' if pillar == p }}" href="?pilier={{ p | urlencode }}&type={{ kind }}">{{ p }}</a>{% endfor %}
+</div>
+<div class="soc-toolbar">
+  <a class="chip {{ 'on' if not kind }}" href="?pilier={{ pillar | urlencode }}">Hooks et idées</a>
+  <a class="chip {{ 'on' if kind == 'hook' }}" href="?pilier={{ pillar | urlencode }}&type=hook">Hooks</a>
+  <a class="chip {{ 'on' if kind == 'idee' }}" href="?pilier={{ pillar | urlencode }}&type=idee">Idées</a>
+  <form class="searchbox" method="get" style="min-width:260px">{{ icon('search', 15) }}<input class="input sm" name="q" value="{{ q }}" placeholder="Chercher dans les idées"><input type="hidden" name="pilier" value="{{ pillar }}"><input type="hidden" name="type" value="{{ kind }}"></form>
+  <span class="spacer"></span><span class="small muted">{{ ideas | length }} sur {{ total }}</span>
+</div>
+{% if idea_today and not (pillar or kind or q) %}
+<section class="card idea-today" style="margin-bottom:14px"><div class="row"><span class="badge accent">Idée du jour</span><span class="small muted">{{ idea_today.pillar }}</span></div>
+  <p style="margin:8px 0 0;font-size:15px;font-weight:600">{{ idea_today.text }}</p></section>
+{% endif %}
+{% if not ideas %}
+  <div class="empty">{{ icon('sparkle', 28) }}<h3>{{ 'Aucune idée ne correspond' if (pillar or kind or q) else 'La banque est vide' }}</h3>
+    <p>Note ici les sujets et les accroches dès qu'ils te viennent, rangés par pilier. Un clic sur « Planifier » les envoie dans le calendrier.</p>
+    <button class="btn primary" data-new-idea>{{ icon('plus', 15) }} Nouvelle idée</button></div>
+{% else %}
+<div class="idea-grid">
+{% for i in ideas %}
+  <article class="card idea {{ i.kind }}" id="idee-{{ i.id }}" data-idea='{{ i | tojson }}'>
+    <div class="row"><span class="badge {{ 'accent' if i.kind == 'hook' else 'info' }}">{{ idea_kinds[i.kind] }}</span>{% if i.pillar %}<span class="badge outline">{{ i.pillar }}</span>{% endif %}
+      {% if i.target %}<span class="small muted">{{ targets.get(i.target, i.target) }}</span>{% endif %}<span class="spacer"></span>
+      <button class="icon-btn fav {{ 'on' if i.favorite }}" title="Favori" data-fav="{{ i.id }}">{{ icon('star', 15) }}</button></div>
+    <p>{{ i.text }}</p>
+    {% if i.notes %}<div class="notes">{{ i.notes }}</div>{% endif %}
+    <div class="idea-foot">
+      <button class="btn sm" data-plan-idea="{{ i.id }}">{{ icon('calendar', 14) }} Planifier</button>
+      <button class="btn sm ghost" data-copy="{{ i.text }}">{{ icon('copy', 14) }} Copier</button>
+      {% if i.used %}<span class="small muted">utilisée {{ i.used }}×</span>{% endif %}
+      <span class="spacer"></span>
+      <button class="icon-btn" title="Modifier" data-edit-idea="{{ i.id }}">{{ icon('edit', 15) }}</button>
+    </div>
+  </article>
+{% endfor %}
+</div>
+{% endif %}
+
+<dialog class="modal" id="idea-modal">
+  <form id="idea-form">
+    <div class="modal-head"><h2 data-title>Nouvelle idée</h2><button type="button" class="icon-btn" data-close>{{ icon('x') }}</button></div>
+    <div class="modal-body form-grid">
+      <input type="hidden" name="id">
+      <label class="field"><span>Type</span><select class="select" name="kind">{% for k, v in idea_kinds.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Pilier</span><select class="select" name="pillar"><option value="">—</option>{% for p in pillars %}<option>{{ p }}</option>{% endfor %}</select></label>
+      <label class="field full"><span>Texte</span><textarea class="textarea" name="text" required></textarea></label>
+      <label class="field"><span>Pour</span><select class="select" name="target">{% for k, v in targets.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+      <label class="field full"><span>Notes</span><textarea class="textarea" name="notes" style="min-height:60px"></textarea></label>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn danger hidden" data-delete-idea>{{ icon('trash', 15) }} Supprimer</button><span class="spacer"></span>
+      <button type="button" class="btn" data-close>Annuler</button><button class="btn primary">Enregistrer</button></div>
+  </form>
+</dialog>
+<dialog class="modal" id="plan-idea-modal">
+  <form id="plan-idea-form">
+    <div class="modal-head"><h2>Planifier cette idée</h2><button type="button" class="icon-btn" data-close>{{ icon('x') }}</button></div>
+    <div class="modal-body form-grid">
+      <input type="hidden" name="idea_id">
+      <p class="full muted small" data-idea-text style="margin:0"></p>
+      <label class="field"><span>Compte</span><select class="select" name="account_id"><option value="">Aucun</option>{% for a in all_accounts %}<option value="{{ a.id }}">{{ a.display }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Format</span><select class="select" name="format">{% for k, v in formats.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Date (optionnelle)</span><input class="input" type="date" name="plan_day"></label>
+      <label class="field"><span>Heure</span><input class="input" type="time" name="plan_time"></label>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn" data-close>Annuler</button><button class="btn primary">Ajouter au planning</button></div>
+  </form>
+</dialog>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/social/ideas.js"></script>{% endblock %}

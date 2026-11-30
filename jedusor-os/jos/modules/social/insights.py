@@ -63,7 +63,9 @@ def _best_group(rows: list[dict], keyf, min_n: int) -> tuple[Any, float, int, di
     if len(scored) < 2:
         return None
     best = max(scored, key=lambda k: (scored[k][0], scored[k][1]))
-    return best, scored[best][0], scored[best][1], scored
+    others = [i for k, v in groups.items() if k != best for i in v]
+    lift = (scored[best][0] / m.median(others)) if others and m.median(others) else 0.0
+    return best, lift, scored[best][1], scored
 
 
 def best_day(rows: list[dict]) -> dict | None:
@@ -73,8 +75,8 @@ def best_day(rows: list[dict]) -> dict | None:
     day, med, n, scored = found
     worst = min(scored, key=lambda k: scored[k][0])
     return {"key": "best_day", "tone": "good", "title": "Meilleur jour", "value": f"le {DAYS[day]}",
-            "text": f"Le {DAYS[day]} : les posts publiés ce jour-là font {m.fr_ratio(med)} la médiane de leur compte "
-                    f"({n} posts). Le {DAYS[worst]} est le moins porteur ({m.fr_ratio(scored[worst][0])})."}
+            "text": f"Le {DAYS[day]} : les posts publiés ce jour-là font {m.fr_ratio(med)} les vues des autres jours "
+                    f"({n} posts, comparés à la médiane de leur compte). Le {DAYS[worst]} est le moins porteur."}
 
 
 def best_slot(rows: list[dict]) -> dict | None:
@@ -86,14 +88,15 @@ def best_slot(rows: list[dict]) -> dict | None:
         return None
     slot, med, n, _ = found
     return {"key": "best_slot", "tone": "good", "title": "Meilleure heure", "value": slot,
-            "text": f"Publier {slot} : {m.fr_ratio(med)} la médiane ({n} posts sur ce créneau)."}
+            "text": f"Publier {slot} : {m.fr_ratio(med)} les vues des autres créneaux ({n} posts)."}
 
 
 def best_format(rows: list[dict]) -> dict | None:
     found = _best_group(rows, lambda p: p.get("kind") or None, MIN_FORMAT)
     if not found:
         return None
-    kind, med, n, scored = found
+    kind, _, n, scored = found
+    med = scored[kind][0]
     worst = min(scored, key=lambda k: scored[k][0])
     label = FORMATS.get(kind, kind)
     text = f"{label} : {m.fr_ratio(med)} la médiane ({n} posts)."

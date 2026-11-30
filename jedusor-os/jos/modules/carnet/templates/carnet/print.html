@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>{{ text.title }} · Carnet</title>
+<style>
+  @page { margin: 18mm 16mm; }
+  body { font: 12pt/1.55 Georgia, "Times New Roman", serif; color: #111; max-width: 680px; margin: 32px auto; padding: 0 20px; }
+  h1 { font-size: 22pt; margin: 0 0 4px; letter-spacing: -.01em; }
+  .meta { font: 9.5pt -apple-system, system-ui, sans-serif; color: #666; margin-bottom: 26px; }
+  .section { break-inside: avoid; page-break-inside: avoid; margin-bottom: 18px; }
+  .section h2 { font: 600 9pt -apple-system, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .08em; color: #888; margin: 0 0 6px; }
+  .line { white-space: pre-wrap; display: flex; gap: 12px; }
+  .line .n { font: 8pt -apple-system, system-ui, sans-serif; color: #aaa; width: 18px; text-align: right; flex: none; padding-top: 3px; font-variant-numeric: tabular-nums; }
+  .blank { height: .8em; }
+  .actions { font: 10pt system-ui, sans-serif; margin-bottom: 20px; }
+  .actions button, .actions a { font: inherit; padding: 6px 12px; border: 1px solid #ccc; border-radius: 6px; background: #fff; cursor: pointer; color: #111; text-decoration: none; }
+  @media print { .actions { display: none; } body { margin: 0 auto; } }
+</style>
+</head>
+<body>
+<div class="actions"><button type="button" onclick="window.print()">Imprimer ou enregistrer en PDF</button> <a href="/carnet/{{ text.id }}">Retour à l'éditeur</a></div>
+<h1>{{ text.title }}</h1>
+<div class="meta">Jédusor · {{ statuses[text.status] }}{% if text.bpm %} · {{ text.bpm | num }} BPM{% endif %} · {{ analysis.bars }} mesures{% if analysis.seconds %} · {{ analysis.seconds | duration }}{% endif %} · {{ text.updated_at | date_long }}</div>
+{% set lines = text.content.split('\n') %}
+<div class="section">
+{% for ln in analysis.lines %}
+  {% if ln.kind == 'section' %}
+    {% if not loop.first %}</div><div class="section">{% endif %}
+    <h2>{{ ln.title }}</h2>
+  {% elif ln.kind == 'blank' %}<div class="blank"></div>
+  {% else %}<div class="line"><span class="n">{{ ln.bar }}</span><span>{{ lines[ln.i] }}</span></div>
+  {% endif %}
+{% endfor %}
+</div>
+{% if auto %}<script>window.addEventListener("load", () => setTimeout(() => window.print(), 250));</script>{% endif %}
+</body>
+</html>

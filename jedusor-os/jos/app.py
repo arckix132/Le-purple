@@ -44,7 +44,6 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
-app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 for meta in MODULES:
     if meta.get("schema"):
@@ -55,6 +54,9 @@ for meta in MODULES:
         app.mount(f"/static/{meta['slug']}", StaticFiles(directory=static_dir), name=f"static-{meta['slug']}")
     app.include_router(meta["router"])
     ui.NAV.append({k: meta.get(k) for k in ("slug", "name", "group", "icon")})
+
+# Monté après les dossiers /static/<slug> des modules : sinon ce montage générique les masquerait (404).
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
 def _safe(fn, *args) -> list[dict[str, Any]]:

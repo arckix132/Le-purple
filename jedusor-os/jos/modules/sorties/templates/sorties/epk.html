@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% import "sorties/_macros.html" as m %}
 {% block title %}Kit presse · Sorties{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/sorties/sorties.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="/sorties/assets/sorties.css">{% endblock %}
 {% block crumbs %}<div class="crumb"><a href="/sorties">Sorties</a></div>{% endblock %}
 {% block heading %}Kit presse (EPK){% endblock %}
 {% block actions %}<a class="btn primary" href="/sorties/epk/imprimer" target="_blank">{{ icon('external', 15) }} Version imprimable</a>{% endblock %}
@@ -42,4 +42,4 @@
   <iframe class="s-epk-frame" src="/sorties/epk/imprimer?apercu=1" title="Aperçu du kit presse" data-epk-frame></iframe>
 </div>
 {% endblock %}
-{% block scripts %}<script type="module" src="/static/sorties/sorties.js"></script>{% endblock %}
+{% block scripts %}<script type="module" src="/sorties/assets/sorties.js"></script>{% endblock %}

@@ -1,5 +1,5 @@
 {% extends "social/_base.html" %}
-{% from "social/_macros.html" import acc, delta, pct, sync_button %}
+{% from "social/_macros.html" import acc, delta, pct, sync_button with context %}
 {% block title %}Comptes · Réseaux{% endblock %}
 {% block crumbs %}<div class="crumb"><a href="/social">Réseaux</a></div>{% endblock %}
 {% block heading %}Comptes{% endblock %}
@@ -47,7 +47,6 @@
 {% endif %}
 {% include "social/_modals.html" %}
 <script type="application/json" id="social-data">{{ payload | tojson }}</script>
-<script type="application/json" id="social-accounts">{{ all_accounts | tojson }}</script>
 {% endblock %}
 {% block scripts %}
 <script src="/static/charts.js"></script>

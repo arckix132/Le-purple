@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ text.title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/carnet/carnet.css">{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/carnet">Carnet</a></div>{% endblock %}
+{% block heading %}<input class="ed-title" id="ed-title" value="{{ text.title }}" aria-label="Titre du texte" maxlength="200" spellcheck="false">{% endblock %}
+{% block actions %}
+  <span class="ed-save small muted" id="save-state" aria-live="polite">Enregistré</span>
+  <button class="icon-btn" type="button" id="toggle-mono" title="Police à chasse fixe">{{ icon('file', 17) }}</button>
+  <button class="icon-btn" type="button" id="toggle-focus" title="Mode concentration (Échap pour sortir)">{{ icon('target', 17) }}</button>
+  <button class="btn sm" type="button" id="open-versions">{{ icon('clock', 14) }} Versions</button>
+  <a class="btn sm" href="/api/carnet/texts/{{ text.id }}/export.txt" id="export-txt">{{ icon('download', 14) }} .txt</a>
+  <a class="btn sm" href="/carnet/{{ text.id }}/imprimer?auto=1" target="_blank" rel="noopener">{{ icon('file', 14) }} PDF</a>
+{% endblock %}
+{% block content %}
+<div class="ed" id="ed" data-id="{{ text.id }}">
+  <section class="ed-main">
+    <div class="ed-meta row">
+      <select class="select sm" id="ed-status" aria-label="Statut">{% for k, label in statuses.items() %}<option value="{{ k }}" {% if text.status == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <label class="ed-bpm small muted"><input class="input sm tabular" type="number" id="ed-bpm" min="30" max="300" step="1" value="{{ text.bpm | int if text.bpm else '' }}" placeholder="—"> BPM</label>
+      <input class="input sm" id="ed-tags" value="{{ text.tags }}" placeholder="Tags" style="flex:1;min-width:120px" aria-label="Tags">
+      <span class="small muted tabular" id="ed-stats"></span>
+    </div>
+    <div class="ed-scroll" id="ed-scroll">
+      <div class="ed-wrap" id="ed-wrap">
+        <div class="ed-overlay" id="ed-overlay" aria-hidden="true"></div>
+        <textarea class="ed-text" id="ed-text" spellcheck="false" autocapitalize="sentences" placeholder="[Couplet 1]
+Écris ici. Une ligne = une mesure. Les balises entre crochets créent des sections repliables."></textarea>
+      </div>
+    </div>
+  </section>
+
+  <aside class="ed-panel" id="ed-panel">
+    <div class="tabs ed-tabs" role="tablist">
+      <button class="tab on" type="button" data-tab="rimes">Rimes</button>
+      <button class="tab" type="button" data-tab="tempo">Tempo</button>
+      <button class="tab" type="button" data-tab="flow">Flow</button>
+    </div>
+
+    <div class="ed-pane" data-pane="rimes">
+      <div class="searchbox">{{ icon('search', 15) }}<input class="input" id="rhyme-q" placeholder="Sélectionne un mot ou tape-le" autocomplete="off" spellcheck="false"></div>
+      <div class="seg ed-syl" id="rhyme-syl"><button type="button" class="on" data-syl="">Toutes</button><button type="button" data-syl="1">1 syl.</button><button type="button" data-syl="2">2</button><button type="button" data-syl="3">3</button><button type="button" data-syl="4">4+</button></div>
+      <div id="rhyme-out" class="ed-rhymes"><p class="small muted">Clique sur un mot du texte : ses rimes s'affichent ici, classées de la plus riche à l'assonance. Clique sur une rime pour l'insérer.</p></div>
+    </div>
+
+    <div class="ed-pane" data-pane="tempo" hidden>
+      <div class="ed-metro">
+        <div class="row"><span class="ed-bpm-big tabular" id="m-bpm-view">90</span><span class="muted">BPM</span>
+          <span class="spacer"></span><div class="ed-beats" id="m-beats"><i></i><i></i><i></i><i></i></div></div>
+        <input type="range" id="m-bpm" min="40" max="220" value="90" aria-label="Tempo">
+        <div class="row">
+          <button class="btn primary sm" type="button" id="m-play">{{ icon('play', 14) }} Métronome</button>
+          <button class="btn sm" type="button" id="m-tap">Tap tempo</button>
+          <label class="small muted">Mesures <input class="input sm tabular" type="number" id="m-bars" min="0" max="64" value="0" style="width:56px" title="0 = en continu"></label>
+          <label class="check small"><input type="checkbox" id="m-loop" checked> Boucle</label>
+        </div>
+        <p class="small muted" id="m-status">Accent sur le premier temps. 0 mesure = sans fin.</p>
+      </div>
+      <hr class="divider">
+      <div class="card-title">{{ icon('disc', 15) }} Écrire sur une prod</div>
+      <div class="stack" style="gap:8px;margin-top:8px">
+        <label class="btn sm" style="align-self:flex-start">{{ icon('upload', 14) }} Fichier audio local<input type="file" id="beat-file" accept="audio/*" hidden></label>
+        <div id="beat-library" class="small muted">Recherche de la bibliothèque Beat Digger…</div>
+        <div id="beat-now" class="small" hidden></div>
+        <audio id="beat-audio" controls loop preload="none" hidden></audio>
+      </div>
+      <hr class="divider">
+      <div class="card-title">{{ icon('clock', 15) }} Durée d'un couplet</div>
+      <div class="row" style="margin-top:8px">
+        <label class="small muted"><input class="input sm tabular" type="number" id="d-bars" value="16" min="1" max="128" style="width:64px"> mesures</label>
+        <span class="small muted">à</span>
+        <label class="small muted"><input class="input sm tabular" type="number" id="d-bpm" value="140" min="30" max="300" style="width:64px"> BPM</label>
+        <b class="tabular" id="d-out">0:27</b>
+      </div>
+    </div>
+
+    <div class="ed-pane" data-pane="flow" hidden>
+      <p class="small muted">Syllabes par mesure en moyenne, section par section (1 ligne = 1 mesure). Avec un BPM, le débit en syllabes par seconde.</p>
+      <div id="flow-out"></div>
+    </div>
+  </aside>
+</div>
+
+<dialog class="modal wide" id="versions">
+  <div class="modal-head"><h2>Historique des versions</h2><button class="icon-btn" data-close type="button">{{ icon('x', 16) }}</button></div>
+  <div class="modal-body ed-versions">
+    <ul id="v-list" class="ed-vlist"></ul>
+    <pre id="v-preview" class="ed-vpreview">Choisis une version à gauche.</pre>
+  </div>
+  <div class="modal-foot">
+    <span class="small muted" style="margin-right:auto">Une version est gardée automatiquement toutes les 5 minutes d'écriture.</span>
+    <button class="btn" type="button" id="v-snapshot">Créer une version maintenant</button>
+    <button class="btn primary" type="button" id="v-restore" disabled>Restaurer cette version</button>
+  </div>
+</dialog>
+<script type="application/json" id="text-data">{{ text | tojson }}</script>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/carnet/editor.js"></script>{% endblock %}

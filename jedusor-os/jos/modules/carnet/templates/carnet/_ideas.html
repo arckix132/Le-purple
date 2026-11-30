@@ -1,0 +1,17 @@
+{% if ideas %}
+<ul class="carnet-ideas">
+{% for i in ideas %}
+  <li class="card carnet-idea" data-id="{{ i.id }}">
+    <button type="button" class="icon-btn {% if i.favorite %}on{% endif %}" data-fav="{{ 0 if i.favorite else 1 }}" title="{{ 'Retirer des favoris' if i.favorite else 'Mettre en favori' }}">{{ icon('star', 16) }}</button>
+    <div class="carnet-idea-body">
+      <p>{{ i.content }}</p>
+      <div class="row small muted"><span class="badge outline">{{ i.kind_label }}</span>{% for g in i.tag_list %}<span class="badge">{{ g }}</span>{% endfor %}<span>{{ i.created_at | date_fr }}</span></div>
+    </div>
+    <button type="button" class="icon-btn" data-copy="{{ i.content }}" title="Copier">{{ icon('copy', 15) }}</button>
+    <button type="button" class="icon-btn" data-delete title="Supprimer">{{ icon('trash', 15) }}</button>
+  </li>
+{% endfor %}
+</ul>
+{% else %}
+<div class="empty">{{ icon('sparkle', 28) }}<h3>Aucune idée pour l'instant</h3><p>Une punchline qui te vient dans le métro, un titre, une phrase entendue : note-la en une ligne au-dessus, elle t'attendra ici.</p></div>
+{% endif %}

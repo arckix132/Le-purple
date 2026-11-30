@@ -183,11 +183,14 @@ def score_candidate(c: dict[str, Any], ctx: ScoreContext) -> tuple[float, list[d
     return round(score, 1), reasons
 
 
-def pick(scored: list[dict[str, Any]], n: int, max_per_channel: int = 2) -> list[dict[str, Any]]:
-    """Sélection gloutonne : à chaque tour, le meilleur score *ajusté* (pénalité de diversité)."""
+def pick(scored: list[dict[str, Any]], n: int, max_per_channel: int = 2,
+         already: dict[str, int] | None = None) -> list[dict[str, Any]]:
+    """Sélection gloutonne : à chaque tour, le meilleur score *ajusté* (pénalité de diversité).
+
+    `already` = prods déjà retenues aujourd'hui par chaîne (quand on « creuse encore »)."""
     pool = list(scored)
     chosen: list[dict[str, Any]] = []
-    per_channel: dict[str, int] = {}
+    per_channel: dict[str, int] = dict(already or {})
     while pool and len(chosen) < n:
         best, best_adj = None, -1e9
         for c in pool:
@@ -464,7 +467,11 @@ def run(force: bool = False, today: date | None = None, enqueue: bool = True) ->
             c["score"], c["reasons"] = score_candidate(c, ctx)
             detailed.append(c)
         detailed.sort(key=lambda c: -c["score"])
-        chosen = pick(detailed, n, settings["dig_max_per_channel"])
+        already: dict[str, int] = {}
+        for r in db.rows("SELECT channel FROM beats_selection_items WHERE selection_id = ?", (sel_id,)):
+            k = channel_key(r)
+            already[k] = already.get(k, 0) + 1
+        chosen = pick(detailed, n, settings["dig_max_per_channel"], already)
         stats["retenues"] = len(chosen)
 
         start_rank = (db.row("SELECT COALESCE(MAX(rank), 0) AS r FROM beats_selection_items WHERE selection_id = ?",

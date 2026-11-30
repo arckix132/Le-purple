@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Réglages factures{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/factures/factures.css">{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/factures">Factures</a></div>{% endblock %}
+{% block heading %}Émetteur et conditions{% endblock %}
+{% block actions %}<button class="btn primary" type="submit" form="settings-form">{{ icon('check', 16) }} Enregistrer</button>{% endblock %}
+{% block content %}
+{% include "factures/_tabs.html" %}
+<div id="fac" data-page="reglages"></div>
+<script type="application/json" id="fac-data">{{ data | tojson }}</script>
+{% if settings_missing %}<div class="callout warn" style="margin-bottom:16px">{{ icon('alert', 16) }}<div>À renseigner pour pouvoir valider une facture : <b>{{ settings_missing | join(', ') }}</b>.</div></div>{% endif %}
+{% for w in warnings %}<div class="callout" style="margin-bottom:10px">{{ icon('alert', 16) }}<div>{{ w }}</div></div>{% endfor %}
+<form id="settings-form" class="stack" onsubmit="return false">
+<div class="grid grid-2">
+  <section class="card">
+    <header class="card-head"><h2 class="card-title">{{ icon('user', 16) }} Identité</h2></header>
+    <div class="form-grid">
+      <label class="field"><span>Nom et prénom</span><input class="input" name="name" placeholder="Loïs Lemesle"><small>« EI » est ajouté automatiquement sur les documents.</small></label>
+      <label class="field"><span>Nom commercial</span><input class="input" name="trade_name"></label>
+      <label class="field full"><span>Adresse</span><textarea class="textarea" name="address" style="min-height:56px"></textarea></label>
+      <label class="field"><span>Code postal</span><input class="input" name="postcode"></label>
+      <label class="field"><span>Ville</span><input class="input" name="city"></label>
+      <label class="field"><span>SIRET</span><input class="input" name="siret" placeholder="14 chiffres"></label>
+      <label class="field"><span>Code APE</span><input class="input" name="ape" placeholder="ex. 7311Z"></label>
+      <label class="field full"><span>Immatriculation (optionnel)</span><input class="input" name="registration" placeholder="ex. RCS Caen 123 456 789 si activité commerciale"></label>
+      <label class="field"><span>E-mail</span><input class="input" type="email" name="email"></label>
+      <label class="field"><span>Téléphone</span><input class="input" name="phone"></label>
+      <label class="field full"><span>Site web</span><input class="input" name="website"></label>
+    </div>
+  </section>
+  <div class="stack">
+    <section class="card">
+      <header class="card-head"><h2 class="card-title">{{ icon('euro', 16) }} Banque</h2></header>
+      <div class="form-grid">
+        <label class="field full"><span>IBAN</span><input class="input mono" name="iban"></label>
+        <label class="field"><span>BIC</span><input class="input mono" name="bic"></label>
+        <label class="field"><span>Banque</span><input class="input" name="bank"></label>
+        <label class="field full"><span>Moyens de paiement acceptés</span><input class="input" name="payment_methods_text"></label>
+      </div>
+    </section>
+    <section class="card">
+      <header class="card-head"><h2 class="card-title">{{ icon('upload', 16) }} Logo</h2></header>
+      <div class="row">
+        {% if logo %}<img src="/api/factures/logo?v={{ range(1, 99999) | random }}" alt="Logo" style="max-height:48px;max-width:160px">{% else %}<span class="muted small">Optionnel. PNG ou JPEG, 2 Mo max.</span>{% endif %}
+        <span class="spacer"></span>
+        <input type="file" id="logo-input" accept="image/png,image/jpeg" class="hidden">
+        <button class="btn sm" type="button" id="logo-btn">{{ 'Remplacer' if logo else 'Choisir un fichier' }}</button>
+        {% if logo %}<button class="btn sm danger" type="button" id="logo-del">Retirer</button>{% endif %}
+      </div>
+    </section>
+  </div>
+  <section class="card">
+    <header class="card-head"><h2 class="card-title">{{ icon('book', 16) }} Régime fiscal et social</h2></header>
+    <div class="form-grid">
+      <div class="field full"><span>TVA</span>
+        <label class="check"><input type="radio" name="vat_regime" value="franchise"> Franchise en base (TVA non applicable, art. 293 B du CGI)</label>
+        <label class="check"><input type="radio" name="vat_regime" value="assujetti"> Assujetti à la TVA (taux par ligne)</label></div>
+      <label class="field"><span>N° TVA intracommunautaire</span><input class="input" name="vat_number"><small>Seulement si assujetti.</small></label>
+      <label class="field"><span>Activité principale (nature par défaut)</span><select class="select" name="default_nature">{% for k, l in natures.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select><small>Chaque ligne garde sa propre nature.</small></label>
+      <label class="field"><span>Déclaration URSSAF</span><select class="select" name="declaration_frequency"><option value="mensuelle">Mensuelle</option><option value="trimestrielle">Trimestrielle</option></select></label>
+      <label class="field"><span>Début d'activité</span><input class="input" type="date" name="activity_start"><small>Sert au prorata des plafonds la 1re année.</small></label>
+      <label class="check"><input type="checkbox" name="versement_liberatoire"> Versement libératoire de l'impôt</label>
+      <label class="check"><input type="checkbox" name="acre"> ACRE</label>
+      <label class="field"><span>Début ACRE</span><input class="input" type="date" name="acre_start"></label>
+    </div>
+  </section>
+  <section class="card">
+    <header class="card-head"><h2 class="card-title">{{ icon('pen', 16) }} Conditions et mentions</h2></header>
+    <div class="form-grid">
+      <label class="field"><span>Délai de paiement (jours)</span><input class="input" type="number" min="0" max="365" name="payment_days"></label>
+      <label class="field"><span>Validité des devis (jours)</span><input class="input" type="number" min="0" max="365" name="quote_validity_days"></label>
+      <label class="field full"><span>Pénalités de retard (clients pros)</span><textarea class="textarea" name="penalties_text" style="min-height:64px"></textarea></label>
+      <label class="field full"><span>Indemnité forfaitaire (clients pros)</span><textarea class="textarea" name="recovery_text" style="min-height:48px"></textarea></label>
+      <label class="field full"><span>Escompte</span><input class="input" name="discount_text"></label>
+      <label class="field full"><span>Médiateur de la consommation (clients particuliers)</span><input class="input" name="mediator" placeholder="Nom et site du médiateur"></label>
+      <label class="field full"><span>Mentions complémentaires</span><textarea class="textarea" name="extra_mentions" style="min-height:48px" placeholder="Une mention par ligne"></textarea></label>
+    </div>
+  </section>
+</div>
+</form>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/factures/factures.js"></script>{% endblock %}

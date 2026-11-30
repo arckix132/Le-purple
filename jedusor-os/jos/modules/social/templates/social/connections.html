@@ -1,0 +1,89 @@
+{% extends "social/_base.html" %}
+{% block title %}Connexions · Réseaux{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/social">Réseaux</a></div>{% endblock %}
+{% block heading %}Connexions{% endblock %}
+{% block page %}
+<div class="conn-grid">
+  <section class="card" id="youtube">
+    <header class="card-head"><span class="acc-icon" style="--c:#E5372B">{{ icon('youtube', 16) }}</span><h2 class="card-title">YouTube — clé API</h2><span class="spacer"></span>
+      {% if settings.has_youtube_api_key %}<span class="badge good">Clé enregistrée</span>{% else %}<span class="badge warn">À configurer</span>{% endif %}</header>
+    <ol class="howto">
+      <li>Ouvre <a class="link" href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a> et crée un projet (ex. « Jédusor OS »).</li>
+      <li>API et services → Bibliothèque → <b>YouTube Data API v3</b> → Activer.</li>
+      <li>API et services → Identifiants → Créer des identifiants → <b>Clé API</b>. Restreins-la à « YouTube Data API v3 ».</li>
+      <li>Colle la clé ci-dessous, puis ajoute ta chaîne dans Comptes avec son @handle.</li>
+    </ol>
+    <p class="small muted">Gratuit : 10 000 unités par jour ; une actualisation coûte environ 3 unités par chaîne.</p>
+    <form class="stack" data-settings-form style="gap:10px">
+      <label class="field"><span>Clé API</span>
+        <div class="secret-row"><input class="input" type="password" name="youtube_api_key" placeholder="{{ settings.youtube_api_key_masked or 'AIza…' }}" autocomplete="off">
+        <button class="btn primary">Enregistrer</button></div></label>
+      <div class="row"><input class="input sm" style="max-width:220px" data-yt-handle placeholder="@ta-chaine (optionnel)">
+        <button type="button" class="btn sm" data-test="youtube">Tester la clé</button>
+        {% if settings.has_youtube_api_key %}<button type="button" class="btn sm ghost danger" data-clear="youtube_api_key">Retirer la clé</button>{% endif %}</div>
+      <div data-test-result="youtube"></div>
+    </form>
+  </section>
+
+  <section class="card" id="instagram">
+    <header class="card-head"><span class="acc-icon" style="--c:#D6457A">{{ icon('instagram', 16) }}</span><h2 class="card-title">Instagram — Graph API</h2><span class="spacer"></span>
+      {% if settings.has_instagram_token %}
+        {% if settings.instagram_token_days_left is not none %}<span class="badge {{ 'bad' if settings.instagram_token_days_left <= 7 else 'good' }}">Expire dans {{ [settings.instagram_token_days_left, 0] | max }} j</span>
+        {% else %}<span class="badge good">Token enregistré</span>{% endif %}
+      {% else %}<span class="badge warn">À configurer</span>{% endif %}</header>
+    <ol class="howto">
+      <li>Passe le compte en <b>compte professionnel</b> (Créateur ou Entreprise) et relie-le à une <b>Page Facebook</b> (Espace Comptes Meta).</li>
+      <li>Sur <a class="link" href="https://developers.facebook.com/apps" target="_blank" rel="noopener">developers.facebook.com</a> : Créer une app (type Entreprise), ajoute le produit « API Instagram ».</li>
+      <li>Outils → <b>Explorateur de l'API Graph</b> : choisis l'app, « Generate Access Token » avec <code>instagram_basic</code>, <code>instagram_manage_insights</code>, <code>pages_show_list</code>, <code>pages_read_engagement</code>.</li>
+      <li>Ce token dure 1 h : colle-le ci-dessous avec l'ID et la clé secrète de l'app (Paramètres → Général) et clique « Convertir » pour un token de 60 jours.</li>
+      <li>Clique « Tester » : les comptes Instagram trouvés s'affichent. Ajoute-les dans Comptes avec le même @handle.</li>
+    </ol>
+    <p class="small muted">Les tokens « IG… » (API Instagram avec connexion Instagram) marchent aussi et sont prolongés automatiquement avant expiration. Sans token, l'import CSV fonctionne.</p>
+    <form class="stack" data-exchange-form style="gap:10px">
+      <div class="form-grid">
+        <label class="field full"><span>Token court (Explorateur) ou token longue durée</span><input class="input" type="password" name="short_token" placeholder="{{ settings.instagram_token_masked or 'EAA… ou IG…' }}" autocomplete="off"></label>
+        <label class="field"><span>ID de l'app</span><input class="input" name="app_id" value="{{ settings.instagram_app_id or '' }}" autocomplete="off"></label>
+        <label class="field"><span>Clé secrète de l'app</span><input class="input" type="password" name="app_secret" placeholder="{{ settings.instagram_app_secret_masked or '' }}" autocomplete="off"></label>
+      </div>
+      <div class="row">
+        <button class="btn primary" data-exchange>Convertir en token 60 jours</button>
+        <button type="button" class="btn" data-save-token>Enregistrer tel quel</button>
+        <button type="button" class="btn" data-test="instagram">Tester</button>
+        {% if settings.has_instagram_token %}<button type="button" class="btn ghost danger" data-clear="instagram_token">Retirer</button>{% endif %}
+      </div>
+      <div data-test-result="instagram"></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <header class="card-head"><h2 class="card-title">{{ icon('upload', 15) }} TikTok, Spotify for Artists, X</h2></header>
+    <p class="small" style="margin-top:0">Pas d'API ouverte pour ces stats : on passe par leurs exports, importés en deux clics (bouton « Importer un CSV » du tableau de bord).</p>
+    <ul class="howto">
+      <li><b>TikTok Studio</b> → Analyses → bouton de téléchargement : fichiers « Vue d'ensemble » (vues par jour), « Abonnés » et « Contenu » (un post par ligne).</li>
+      <li><b>Spotify for Artists</b> → Audience → Exporter : auditeurs, streams et followers par jour.</li>
+      <li><b>X</b> → Analytics → Exporter les données. <b>Meta Business Suite</b> → Insights → Exporter.</li>
+    </ul>
+    <p class="small muted">Les colonnes sont reconnues (français ou anglais) et tu peux corriger le mapping avant d'importer. Réimporter un fichier met à jour sans doublon.</p>
+  </section>
+
+  <section class="card">
+    <header class="card-head"><h2 class="card-title">{{ icon('clock', 15) }} Actualisation automatique</h2><span class="spacer"></span>
+      <span class="badge {{ 'good' if scheduler.running else 'outline' }}">{{ 'Active' if scheduler.running else ('Désactivée (JOS_SCHEDULER=0)' if not scheduler.enabled else 'Arrêtée') }}</span></header>
+    <p class="small" style="margin-top:0">Une fois par jour (après 6 h), tant que Jédusor OS tourne, les comptes branchés à une API sont actualisés et un relevé est enregistré.
+      {% if scheduler.last_at %} Dernière passe : {{ scheduler.last_at | date_fr }} à {{ scheduler.last_at[11:16] }}, {{ scheduler.summary }}.{% endif %}</p>
+    <div class="row"><button class="btn sm" data-sync-all>{{ icon('refresh', 14) }} Tout actualiser maintenant</button></div>
+    <hr class="divider">
+    <h3 class="small" style="margin-bottom:6px">Journal</h3>
+    {% if log %}<table class="table"><tbody>{% for l in log %}<tr><td class="nowrap small muted">{{ l.at[5:16] }}</td><td><span class="dot" style="color:var(--{{ 'good' if l.ok else 'bad' }})"></span></td><td class="small">{{ l.message }}</td></tr>{% endfor %}</tbody></table>
+    {% else %}<p class="small muted">Aucune actualisation pour l'instant.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <header class="card-head"><h2 class="card-title">{{ icon('sparkle', 15) }} Données de démo</h2></header>
+    <p class="small" style="margin-top:0">90 jours générés pour 4 comptes (Instagram, TikTok, YouTube et un compte client) pour voir le rendu de chaque écran.</p>
+    <div class="row">{% if has_demo %}<button class="btn danger" data-demo-clear>Supprimer les données de démo</button><button class="btn" data-demo-load>Régénérer</button>
+      {% else %}<button class="btn" data-demo-load>Charger des données de démo</button>{% endif %}</div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/social/connections.js"></script>{% endblock %}

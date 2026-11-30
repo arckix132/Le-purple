@@ -445,3 +445,16 @@ def api_settings(body: SettingsIn):
 @router.get("/sorties/nouveau-plan")
 def new_plan_redirect(morceau: int | None = None):
     return RedirectResponse(f"/sorties/plans?nouveau=1{f'&morceau={morceau}' if morceau else ''}")
+
+
+# Le noyau monte /static avant les dossiers des modules : /static/sorties/ est masqué.
+# Les assets du module sont donc servis ici.
+STATIC_DIR = __import__("pathlib").Path(__file__).parent / "static"
+
+
+@router.get("/sorties/assets/{name}", include_in_schema=False)
+def asset(name: str):
+    path = STATIC_DIR / name
+    if "/" in name or name.startswith(".") or not path.is_file():
+        raise HTTPException(404, "Fichier introuvable.")
+    return FileResponse(path, headers={"Cache-Control": "no-cache"})

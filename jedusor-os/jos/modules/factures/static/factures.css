@@ -1,0 +1,74 @@
+/* Module Factures : éditeur de lignes + feuille A4 identique au PDF. */
+.fac-tabs { margin-top: -4px; }
+.fac-bad { color: var(--bad); }
+a.stat:hover { border-color: var(--border-strong); color: inherit; }
+.fac-lines td { padding: 6px 6px; vertical-align: top; }
+.fac-lines th { padding: 8px 6px; }
+.fac-lines .input, .fac-lines .select { height: 30px; font-size: 13px; padding: 0 7px; }
+.fac-lines .select { padding-right: 22px; }
+.fac-lines .desc { margin-top: 4px; height: 28px; font-size: 12px; color: var(--muted); }
+.fac-lines .n { width: 74px; text-align: right; }
+.fac-lines .pu { width: 96px; text-align: right; }
+.fac-lines .u { width: 84px; }
+.fac-lines .tot { white-space: nowrap; padding-top: 12px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.fac-lines .drag { color: var(--faint); }
+.fac-lines.franchise .vat-col { display: none; }
+.fac-totals dd { text-align: right; font-variant-numeric: tabular-nums; }
+.fac-totals .grand { font-size: 16px; font-weight: 700; color: var(--text); }
+.fac-reminder { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 10px; }
+.fac-reminder.on { border-color: var(--accent); background: var(--accent-soft); }
+.fac-prose h2 { font-size: 15px; margin: 18px 0 6px; }
+.fac-prose h2:first-child { margin-top: 0; }
+.fac-prose p, .fac-prose li { line-height: 1.6; color: var(--text-2); }
+.fac-prose li { margin-bottom: 4px; }
+.fac-preview { overflow-x: auto; }
+.fac-check li { margin-bottom: 4px; }
+
+/* ---- Feuille : mêmes proportions que le PDF reportlab (A4, marges 18 mm) ---- */
+.paper {
+  --p-ink: #17171A; --p-text: #3D3C39; --p-muted: #74726C; --p-rule: #E2E0D9; --p-accent: #FF5A1F;
+  position: relative; width: 210mm; min-height: 297mm; margin: 0 auto; padding: 16mm 18mm 22mm;
+  background: #fff; color: var(--p-text); box-shadow: var(--shadow); border: 1px solid var(--border);
+  font: 8.8pt/1.36 Helvetica, Arial, "Liberation Sans", sans-serif; font-variant-numeric: tabular-nums;
+  display: flex; flex-direction: column;
+}
+.paper-watermark { position: absolute; inset: 0; display: grid; place-items: center; font: 700 86pt Helvetica, Arial, sans-serif; color: #EDEBE6; transform: rotate(-35deg); pointer-events: none; z-index: 0; }
+.paper > * { position: relative; z-index: 1; }
+.paper-head { display: grid; grid-template-columns: 1fr 72mm; gap: 6mm; }
+.paper-logo { max-width: 42mm; max-height: 15mm; display: block; margin-bottom: 4mm; }
+.paper-headline { font-weight: 700; font-size: 13pt; color: var(--p-ink); margin-bottom: 1.5mm; }
+.paper-small { font-size: 7.6pt; color: var(--p-muted); }
+.paper-issuer .paper-small:first-of-type { margin-top: 1.5mm; }
+.paper-title { text-align: right; }
+.paper-accent { display: block; width: 16mm; height: 1.6pt; background: var(--p-accent); margin: 0 0 5pt auto; }
+.paper-type { font-weight: 700; font-size: 20pt; line-height: 1.15; color: var(--p-ink); }
+.paper-type.long { font-size: 14.5pt; }
+.paper-number { font-size: 10pt; margin-bottom: 4mm; }
+.paper-meta, .paper-pay, .paper-totals { display: grid; margin: 0; }
+.paper-meta { grid-template-columns: 28mm 1fr; text-align: left; font-size: 8pt; row-gap: 2.4pt; }
+.paper-meta dt { color: var(--p-muted); } .paper-meta dd { margin: 0; text-align: right; color: var(--p-ink); }
+.paper-parties { display: grid; grid-template-columns: 1fr 1fr; margin-top: 10mm; }
+.paper-label { font-weight: 700; font-size: 6.8pt; letter-spacing: .02em; text-transform: uppercase; color: var(--p-muted); margin-bottom: 1.6mm; }
+.paper-strong { font-weight: 700; color: var(--p-ink); }
+.paper-subject { margin-top: 8mm; }
+.paper-lines { width: 100%; border-collapse: collapse; margin-top: 6mm; }
+.paper-lines th { font-weight: 700; font-size: 6.8pt; color: var(--p-muted); text-align: left; padding: 0 0 5pt 4pt; border-bottom: .8pt solid var(--p-ink); }
+.paper-lines th:first-child, .paper-lines td:first-child { padding-left: 0; }
+.paper-lines td { padding: 6pt 0 6pt 4pt; vertical-align: top; border-bottom: .4pt solid var(--p-rule); }
+.paper-lines tr:last-child td { border-bottom: .8pt solid var(--p-ink); }
+.paper-lines .r { text-align: right; white-space: nowrap; }
+.paper-lines .ink { color: var(--p-ink); }
+.paper-desc { font-size: 7.8pt; color: var(--p-muted); white-space: pre-line; }
+.paper-bottom { display: grid; grid-template-columns: 1fr 72mm; margin-top: 5mm; break-inside: avoid; }
+.paper-pay { grid-template-columns: 26mm 1fr; row-gap: 2pt; }
+.paper-pay dt { color: var(--p-muted); font-size: 8pt; } .paper-pay dd { margin: 0; }
+.paper-sign { border: .6pt solid var(--p-rule); height: 26mm; width: calc(100% - 10mm); padding: 5pt 6pt; font-size: 7.6pt; color: var(--p-muted); }
+.paper-totals { grid-template-columns: 38mm 34mm; row-gap: 4pt; align-content: start; }
+.paper-totals dt { color: var(--p-muted); } .paper-totals dd { margin: 0; text-align: right; color: var(--p-ink); }
+.paper-totals .grand { border-top: 1.2pt solid var(--p-accent); padding-top: 6pt; font-weight: 700; color: var(--p-ink); font-size: 10.5pt; }
+.paper-totals dd.grand { font-size: 12pt; }
+.paper-notes { margin-top: 8mm; } .pre { white-space: pre-line; }
+.paper-mentions { margin-top: 8mm; font-size: 7.2pt; line-height: 1.33; color: var(--p-muted); }
+.paper-mentions p { margin: 0; }
+.paper-foot { margin-top: auto; padding-top: 4mm; border-top: .5pt solid var(--p-rule); display: flex; justify-content: space-between; font-size: 6.8pt; color: var(--p-muted); transform: translateY(10mm); }
+@media print { .fac-tabs, aside, .callout { display: none !important; } .split { display: block; } .paper { box-shadow: none; border: 0; } }

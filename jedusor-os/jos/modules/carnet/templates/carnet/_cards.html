@@ -1,0 +1,24 @@
+{% if texts %}
+<div class="carnet-cards">
+{% for t in texts %}
+  <a class="card carnet-card" href="/carnet/{{ t.id }}">
+    <div class="row between"><h3>{{ t.title }}</h3>
+      <span class="badge {% if t.status == 'fini' %}good{% elif t.status == 'enregistre' %}info{% else %}outline{% endif %}">{{ t.status_label }}</span></div>
+    <p class="carnet-excerpt">{{ t.excerpt or "Page blanche." }}</p>
+    <div class="row small muted carnet-meta">
+      <span class="tabular">{{ t.bars }} mesure{{ 's' if t.bars != 1 }}</span>
+      {% if t.bpm %}<span class="tabular">{{ t.bpm | num }} BPM</span>{% endif %}
+      <span class="spacer"></span>
+      <span title="{{ t.updated_at }}">{{ t.updated_at | date_fr }}</span>
+    </div>
+    {% if t.tag_list %}<div class="row carnet-card-tags">{% for g in t.tag_list %}<span class="badge">{{ g }}</span>{% endfor %}</div>{% endif %}
+  </a>
+{% endfor %}
+</div>
+{% elif q or status or tag %}
+<div class="empty">{{ icon('search', 28) }}<h3>Aucun texte ne correspond</h3><p>Essaie un autre mot ou retire les filtres.</p></div>
+{% else %}
+<div class="empty">{{ icon('pen', 28) }}<h3>Ton carnet est vide</h3>
+  <p>Écris tes couplets ici : syllabes comptées ligne par ligne, rimes colorées, dictionnaire de rimes et métronome à côté. Tu peux aussi glisser tes anciens .txt sur la page.</p>
+  <button class="btn primary" type="button" data-new-text>{{ icon('plus', 16) }} Écrire un texte</button></div>
+{% endif %}

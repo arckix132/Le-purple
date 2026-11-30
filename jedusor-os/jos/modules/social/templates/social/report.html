@@ -1,0 +1,73 @@
+{% extends "social/_base.html" %}
+{% from "social/_macros.html" import pct with context %}
+{% block title %}Rapport {{ r.month_label }} · {{ acc.display }}{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/social">Réseaux</a> / <a href="/social/comptes/{{ acc.id }}">{{ acc.display }}</a></div>{% endblock %}
+{% block heading %}Rapport mensuel{% endblock %}
+{% block actions %}
+  <select class="select sm" data-month style="width:auto" aria-label="Mois">{% for m in r.months %}<option value="{{ m }}" {{ 'selected' if m == r.month }}>{{ m }}</option>{% endfor %}</select>
+  <button class="btn" data-save-report>{{ icon('check', 15) }} Enregistrer</button>
+  <button class="btn primary" onclick="window.print()">{{ icon('download', 15) }} Imprimer / PDF</button>
+{% endblock %}
+{% block page %}
+<div class="report" id="report" data-account="{{ acc.id }}" data-month="{{ r.month }}">
+  <header class="report-cover">
+    <div><div class="kicker">Rapport mensuel Instagram</div><h2>{{ acc.client_of or acc.display }}</h2>
+      <div class="muted">{{ acc.handle_display }} · {{ acc.platform_name }} · {{ r.month_label }}</div></div>
+    <div class="who">Préparé par Loïs — @lois.build<br>Accompagnement Vitrine Insta Premium<br>Données au {{ r.end | date_fr }}</div>
+  </header>
+
+  <div class="report-kpis">
+    <div class="stat"><div class="stat-label">Abonnés</div><div class="stat-value">{{ r.followers_end | num if r.followers_end is not none else '—' }}</div>
+      {% if r.followers_delta is not none %}<div class="stat-delta {{ 'up' if r.followers_delta >= 0 else 'down' }}">{{ f.signed(r.followers_delta) }} ({{ f.pct(r.followers_pct, signed=true) }})</div>{% endif %}</div>
+    <div class="stat"><div class="stat-label">{{ acc.views_label }}</div><div class="stat-value">{{ r.views | compact }}</div>
+      {% if r.views_delta is not none %}<div class="stat-delta {{ 'up' if r.views_delta >= 0 else 'down' }}">{{ f.pct(r.views_delta, signed=true) }} vs mois précédent</div>{% endif %}</div>
+    <div class="stat"><div class="stat-label">Engagement moyen</div><div class="stat-value">{{ pct(r.engagement) }}</div>
+      {% if r.engagement_prev is not none %}<div class="stat-foot">{{ pct(r.engagement_prev) }} le mois précédent</div>{% endif %}</div>
+    <div class="stat"><div class="stat-label">Publications</div><div class="stat-value">{{ r.posts }}</div><div class="stat-foot">{{ r.posts_prev }} le mois précédent</div></div>
+  </div>
+
+  {% if r.followers_end is none and not r.posts %}
+  <div class="callout warn no-print">{{ icon('alert', 16) }}<div>Aucune donnée pour ce mois. Actualise le compte ou importe ses statistiques, puis reviens ici.</div></div>
+  {% endif %}
+
+  <div class="grid grid-2">
+    <section class="card"><h3>Évolution des abonnés</h3><div id="report-chart"></div></section>
+    <section class="card"><h3>{{ acc.views_label }} par jour</h3><div id="report-views"></div></section>
+  </div>
+
+  <section class="card flush"><div class="card-head"><h3 style="margin:0">Meilleurs posts du mois</h3></div>
+    <table class="table"><thead><tr><th>Post</th><th class="num">Vues</th><th class="num">Likes</th><th class="num">Comm.</th><th class="num">Enreg.</th><th class="num">Engagement</th></tr></thead><tbody>
+    {% for p in r.top %}<tr><td><div class="post-cell"><div><div class="cap">{{ p.caption or 'Post sans légende' }}</div><div class="meta">{{ p.kind_label }} · {{ p.published_at | date_fr(false) }}</div></div></div></td>
+      <td class="num">{{ p.views | num if p.views is not none else '—' }}</td><td class="num">{{ p.likes | num if p.likes is not none else '—' }}</td>
+      <td class="num">{{ p.comments | num if p.comments is not none else '—' }}</td><td class="num">{{ p.saves | num if p.saves is not none else '—' }}</td><td class="num">{{ pct(p.engagement) }}</td></tr>
+    {% else %}<tr><td colspan="6" class="muted">Aucun post publié ce mois-ci.</td></tr>{% endfor %}
+    </tbody></table></section>
+
+  <div class="grid grid-2">
+    <section class="card"><h3>Par format</h3>
+      {% if r.formats %}<table class="table"><thead><tr><th>Format</th><th class="num">Posts</th><th class="num">Vues (médiane)</th><th class="num">Engagement</th></tr></thead><tbody>
+      {% for x in r.formats %}<tr><td>{{ x.kind }}</td><td class="num">{{ x.count }}</td><td class="num">{{ x.median_views | compact if x.median_views else '—' }}</td><td class="num">{{ pct(x.engagement) }}</td></tr>{% endfor %}
+      </tbody></table>{% else %}<p class="muted small">—</p>{% endif %}</section>
+    <section class="card"><h3>Constats</h3>
+      {% if r.insights %}<ul class="insights">{% for i in r.insights %}<li class="{{ i.tone }}"><div><b>{{ i.title }}</b>{{ i.text }}</div></li>{% endfor %}</ul>
+      {% else %}<p class="muted small">Pas assez d'historique pour dégager des tendances.</p>{% endif %}</section>
+  </div>
+
+  <section class="card editable"><h3>Bilan du mois</h3>
+    <textarea class="textarea" data-field="summary" placeholder="Deux ou trois phrases : ce qui a marché, ce qui a moins marché.">{{ r.summary }}</textarea>
+    <div class="print-text" data-print="summary">{{ r.summary }}</div></section>
+  <section class="card editable"><h3>Recommandations</h3>
+    <textarea class="textarea" data-field="recommendations" rows="7">{{ r.recommendations }}</textarea>
+    <div class="print-text" data-print="recommendations">{{ r.recommendations }}</div>
+    {% if not r.saved_at %}<p class="small muted no-print" style="margin-bottom:0">Pré-rempli à partir des constats : ajuste puis enregistre.</p>{% endif %}</section>
+  <section class="card editable"><h3>Objectifs du mois prochain</h3>
+    <textarea class="textarea" data-field="goals" placeholder="Ex. 12 posts dont 8 Reels, +150 abonnés, 10 demandes en DM.">{{ r.goals }}</textarea>
+    <div class="print-text" data-print="goals">{{ r.goals }}</div></section>
+  <p class="report-foot">Engagement = (likes + commentaires + partages + enregistrements) / vues. Chiffres issus de {{ acc.platform_name }}{{ ' (API officielle)' if acc.connected else '' }}.</p>
+</div>
+<script type="application/json" id="social-data">{{ payload | tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="/static/charts.js"></script>
+<script type="module" src="/static/social/report.js"></script>
+{% endblock %}

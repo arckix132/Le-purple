@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% import "sorties/_macros.html" as m %}
 {% block title %}{{ track.title }} · Sorties{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/sorties/sorties.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="/sorties/assets/sorties.css">{% endblock %}
 {% block crumbs %}<div class="crumb"><a href="/sorties">Sorties</a> / <a href="/sorties/catalogue">Catalogue</a></div>{% endblock %}
 {% block heading %}{{ track.title }}{% endblock %}
 {% block actions %}
@@ -227,4 +227,4 @@
 <datalist id="s-keys">{% for k in keys %}<option value="{{ k }}">{% endfor %}</datalist>
 <datalist id="s-distributors">{% for d in distributors %}<option value="{{ d }}">{% endfor %}</datalist>
 {% endblock %}
-{% block scripts %}<script type="module" src="/static/sorties/sorties.js"></script>{% endblock %}
+{% block scripts %}<script type="module" src="/sorties/assets/sorties.js"></script>{% endblock %}

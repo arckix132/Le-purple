@@ -350,12 +350,27 @@ def peaks_from_signal(y: np.ndarray, points: int = WAVEFORM_POINTS) -> list[floa
 
 # --------------------------------------------------------------------------- point d'entrée
 
+def _count_onsets(env: np.ndarray, min_gap: int = 8) -> int:
+    """Nombre d'attaques : maxima locaux au-dessus d'un seuil adaptatif, espacés d'au moins ~90 ms.
+
+    (Volontairement en numpy pur : librosa.onset.onset_detect passe par un gufunc numba qui
+    peut planter sur certaines installations.)"""
+    if env.size < 3:
+        return 0
+    threshold = float(np.median(env) + 0.5 * np.std(env))
+    is_peak = (env[1:-1] > env[:-2]) & (env[1:-1] >= env[2:]) & (env[1:-1] > threshold)
+    count, last = 0, -min_gap
+    for i in np.flatnonzero(is_peak):
+        if i - last >= min_gap:
+            count += 1
+            last = i
+    return count
+
+
 def _energy(y: np.ndarray, sr: int, rms_db: float, onset_env: np.ndarray) -> int:
     """Indice 0–100 : niveau RMS + densité d'attaques. Sert à trier « calme » vs « qui tape »."""
-    import librosa
     loud = np.clip((rms_db + 28) / 20, 0, 1)            # -28 dBFS -> 0 ; -8 dBFS -> 1
-    onsets = librosa.onset.onset_detect(onset_envelope=onset_env, sr=sr, hop_length=HOP)
-    density = np.clip((len(onsets) / max(1.0, y.size / sr)) / 6, 0, 1)  # 6 attaques/s -> max
+    density = np.clip((_count_onsets(onset_env) / max(1.0, y.size / sr)) / 6, 0, 1)  # 6 attaques/s -> max
     return int(round(100 * (0.6 * loud + 0.4 * density)))
 
 

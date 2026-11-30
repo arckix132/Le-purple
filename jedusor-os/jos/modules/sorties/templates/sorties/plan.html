@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% import "sorties/_macros.html" as m %}
 {% block title %}Plan — {{ plan.title }} · Sorties{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/sorties/sorties.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="/sorties/assets/sorties.css">{% endblock %}
 {% block crumbs %}<div class="crumb"><a href="/sorties">Sorties</a> / <a href="/sorties/plans">Plans de sortie</a>{% if plan.subject_url %} / <a href="{{ plan.subject_url }}">{{ plan.subject_title }}</a>{% endif %}</div>{% endblock %}
 {% block heading %}{{ plan.title }}{% endblock %}
 {% block actions %}
@@ -133,4 +133,4 @@
 </dialog>
 <script type="application/json" id="plan-data">{{ {'release': plan.release_date, 'tasks': plan.tasks} | tojson }}</script>
 {% endblock %}
-{% block scripts %}<script type="module" src="/static/sorties/sorties.js"></script>{% endblock %}
+{% block scripts %}<script type="module" src="/sorties/assets/sorties.js"></script>{% endblock %}

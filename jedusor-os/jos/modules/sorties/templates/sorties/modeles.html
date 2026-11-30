@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% import "sorties/_macros.html" as m %}
 {% block title %}Modèles de plan · Sorties{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/sorties/sorties.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="/sorties/assets/sorties.css">{% endblock %}
 {% block crumbs %}<div class="crumb"><a href="/sorties">Sorties</a></div>{% endblock %}
 {% block heading %}Modèles de plan{% endblock %}
 {% block actions %}<button class="btn primary" type="button" data-tpl-new>{{ icon('plus', 15) }} Nouveau modèle</button>{% endblock %}
@@ -66,4 +66,4 @@
   </form>
 </div>
 {% endblock %}
-{% block scripts %}<script type="module" src="/static/sorties/sorties.js"></script>{% endblock %}
+{% block scripts %}<script type="module" src="/sorties/assets/sorties.js"></script>{% endblock %}

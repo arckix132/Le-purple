@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Facturation électronique{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/factures/factures.css">{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/factures">Factures</a></div>{% endblock %}
+{% block heading %}Facturation électronique 2026-2027{% endblock %}
+{% block content %}
+{% include "factures/_tabs.html" %}
+<div class="split">
+  <div class="stack">
+    <section class="card fac-prose">
+      <h2>Ce qui change</h2>
+      <p>La France généralise la facture électronique entre entreprises (B2B) et la transmission à l'administration des données des autres ventes (e-reporting, dont les ventes aux particuliers). Calendrier tel qu'annoncé, <b>à vérifier sur impots.gouv.fr</b> :</p>
+      <ul>
+        <li><b>1er septembre 2026</b> : toutes les entreprises, micro-entreprises comprises, doivent être capables de <b>recevoir</b> des factures électroniques. Les grandes entreprises et ETI doivent aussi les émettre.</li>
+        <li><b>1er septembre 2027</b> : les PME et <b>micro-entreprises</b> doivent <b>émettre</b> leurs factures B2B au format électronique et transmettre l'e-reporting (ventes aux particuliers, encaissements).</li>
+      </ul>
+      <p>Les factures passent par une <b>plateforme agréée (PA)</b>, anciennement appelée PDP. Il faut en choisir une : elle reçoit tes factures fournisseurs, émet tes factures clients et transmet les données à l'administration. Le portail public ne joue plus que le rôle d'annuaire.</p>
+      <h2>Ce que Loïs doit faire</h2>
+      <ol>
+        <li>Lire le courrier de la DGFiP reçu à ce sujet, en vérifiant qu'il est authentique : se connecter soi-même à son espace professionnel sur impots.gouv.fr plutôt que de cliquer sur un lien, et ne jamais payer quoi que ce soit via un e-mail.</li>
+        <li>Choisir une plateforme agréée dans la liste officielle publiée sur impots.gouv.fr (comparer prix, offre pour micro-entrepreneurs, import Factur-X).</li>
+        <li>S'inscrire avant le 1er septembre 2026 pour la réception, et préparer l'émission pour le 1er septembre 2027.</li>
+        <li>Continuer à facturer ici : chaque facture validée produit un PDF <b>Factur-X</b> (PDF + XML structuré) qui peut être déposé sur la plateforme choisie.</li>
+      </ol>
+      <h2>Nouvelles mentions déjà gérées</h2>
+      <ul>
+        <li>SIREN du client professionnel ;</li>
+        <li>adresse de livraison si elle diffère de l'adresse de facturation ;</li>
+        <li>catégorie de l'opération (livraison de biens, prestation de services ou mixte) ;</li>
+        <li>option pour le paiement de la TVA d'après les débits : sans objet en franchise de TVA.</li>
+      </ul>
+    </section>
+  </div>
+  <aside class="stack">
+    <section class="card">
+      <header class="card-head"><h2 class="card-title">{{ icon('file', 16) }} Format produit</h2></header>
+      <dl class="kv">
+        <dt>Format</dt><dd>Factur-X, profil BASIC (EN 16931)</dd>
+        <dt>Fichier</dt><dd>PDF/A-3 avec <code>factur-x.xml</code> embarqué</dd>
+        <dt>Contrôle</dt><dd>XML validé contre le schéma XSD officiel</dd>
+        <dt>Bibliothèque</dt><dd>{% if facturx_ok %}<span class="badge good">factur-x installée</span>{% else %}<span class="badge warn">absente : XML seul</span>{% endif %}</dd>
+      </dl>
+      <p class="small muted" style="margin:10px 0 0">La conformité PDF/A complète (profil de couleur, polices) n'est pas certifiée : la plateforme choisie peut proposer sa propre conversion.</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

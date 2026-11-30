@@ -38,6 +38,19 @@ def _track_or_404(track_id: int) -> dict[str, Any]:
 
 # --------------------------------------------------------------------------- page
 
+STATIC_DIR = Path(__file__).parent / "static"
+ASSET_TYPES = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8"}
+
+
+@router.get("/beats/assets/{name}")
+def asset(name: str):
+    """JS/CSS du module. Contournement : le noyau monte /static avant /static/beats, qui est donc masqué."""
+    path = STATIC_DIR / Path(name).name
+    if path.suffix not in ASSET_TYPES or not path.is_file():
+        raise HTTPException(404, "Fichier introuvable")
+    return FileResponse(path, media_type=ASSET_TYPES[path.suffix], headers={"Cache-Control": "no-cache"})
+
+
 def _status() -> dict[str, Any]:
     return {"ffmpeg": analysis.ffmpeg_path(), "ytdlp": youtube.version(), "threads": worker.is_running(),
             "library": str(service.library_dir()), "exports": str(service.export_root())}

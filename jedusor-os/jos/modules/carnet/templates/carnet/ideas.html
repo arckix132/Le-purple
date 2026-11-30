@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Banque d'idées{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/carnet/carnet.css">{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/carnet">Carnet</a></div>{% endblock %}
+{% block heading %}Banque d'idées{% endblock %}
+{% block content %}
+<div class="tabs"><a class="tab" href="/carnet">Textes</a><a class="tab on" href="/carnet/idees">Idées</a></div>
+<div class="split">
+  <div class="stack">
+    <form class="card carnet-capture" id="capture" autocomplete="off">
+      <div class="row">
+        <select class="select" name="kind" style="width:auto">{% for k, label in kinds.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select>
+        <input class="input" name="content" placeholder="Note une punchline, un titre, une phrase entendue… puis Entrée" style="flex:1;min-width:220px" required maxlength="2000">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input class="input sm" name="tags" placeholder="Tags séparés par des virgules" style="flex:1">
+        <label class="check"><input type="checkbox" name="favorite"> Favori</label>
+        <button class="btn primary sm" type="submit">{{ icon('plus', 14) }} Ajouter</button>
+      </div>
+    </form>
+    <div class="row" id="idea-filters">
+      <div class="searchbox" style="flex:1;min-width:200px">{{ icon('search', 15) }}<input class="input" type="search" id="idea-q" placeholder="Filtrer les idées…"></div>
+      <div class="seg" id="kind-seg"><button type="button" data-kind="" class="on">Toutes</button>{% for k, label in kinds.items() %}<button type="button" data-kind="{{ k }}">{{ label }}</button>{% endfor %}</div>
+      <label class="check"><input type="checkbox" id="idea-fav"> Favoris</label>
+    </div>
+    <div id="ideas">{% include "carnet/_ideas.html" %}</div>
+  </div>
+  <aside class="card carnet-constraint" id="constraint">
+    <div class="card-head"><span class="card-title">{{ icon('target', 16) }} Contrainte du jour</span></div>
+    <div id="constraint-body">
+      <h3 data-c="theme">{{ constraint.theme }}</h3>
+      <div class="row" data-c="words">{% for w in constraint.words %}<span class="chip">{{ w }}</span>{% endfor %}</div>
+      <dl class="kv"><dt>Tempo</dt><dd data-c="bpm">{{ constraint.bpm }} BPM · {{ constraint.style }}</dd><dt>Défi bonus</dt><dd data-c="challenge">{{ constraint.challenge }}</dd></dl>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn sm" type="button" id="redraw">{{ icon('refresh', 14) }} Autre tirage</button>
+      <button class="btn primary sm" type="button" id="write-constraint">{{ icon('pen', 14) }} Écrire là-dessus</button>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/carnet/ideas.js"></script>{% endblock %}

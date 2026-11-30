@@ -39,3 +39,13 @@ def test_cors_only_for_extensions(client):
     assert ok.headers.get("access-control-allow-origin", "").startswith("chrome-extension://")
     bad = client.options("/api/capture", headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"})
     assert "access-control-allow-origin" not in bad.headers
+
+
+def test_module_static_files_are_served(client):
+    from jos.app import MODULES
+    for meta in MODULES:
+        static = meta["path"] / "static"
+        files = [f for f in static.iterdir() if f.is_file()] if static.is_dir() else []
+        if files:
+            assert client.get(f"/static/{meta['slug']}/{files[0].name}").status_code == 200, meta["slug"]
+    assert client.get("/static/os.css").status_code == 200
