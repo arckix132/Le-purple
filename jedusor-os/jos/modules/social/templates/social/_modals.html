@@ -1,0 +1,90 @@
+{# Modales partagées : compte, import CSV, saisie rapide. Branchées par static/common.js #}
+<dialog class="modal" id="account-modal">
+  <form id="account-form" autocomplete="off">
+    <div class="modal-head"><h2 data-title>Ajouter un compte</h2><button type="button" class="icon-btn" data-close>{{ icon('x') }}</button></div>
+    <div class="modal-body">
+      <input type="hidden" name="id">
+      <div class="form-grid">
+        <label class="field"><span>Plateforme</span>
+          <select class="select" name="platform" required>
+            {% for key, p in platforms.items() %}<option value="{{ key }}">{{ p.name }}</option>{% endfor %}
+          </select></label>
+        <label class="field"><span>Handle ou lien du profil</span><input class="input" name="handle" required placeholder="@lois.build"></label>
+        <label class="field"><span>Libellé</span><input class="input" name="label" placeholder="Ex. Jédusor (artiste)"></label>
+        <label class="field"><span>Couleur</span><input class="input" name="color" type="color" value="#D6457A" style="padding:2px 4px"></label>
+        <label class="field full"><span>Compte client de</span><input class="input" name="client_of" placeholder="Laisse vide pour tes propres comptes">
+          <small>Pour les clients de l'offre Vitrine Insta Premium : active le rapport mensuel imprimable.</small></label>
+        <label class="field"><span>Mode</span>
+          <select class="select" name="mode"><option value="auto">API si disponible</option><option value="manual">Import CSV / saisie uniquement</option></select></label>
+        <label class="field"><span>ID de chaîne / compte (optionnel)</span><input class="input" name="external_id" placeholder="Trouvé automatiquement"></label>
+        <label class="field full" data-only="instagram"><span>Token propre à ce compte (optionnel)</span><input class="input" name="token" type="password" placeholder="Sinon le token global des Connexions est utilisé">
+          <small>Utile pour un compte client qui t'a donné accès à sa page.</small></label>
+      </div>
+      <p class="hint" data-platform-help></p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn danger hidden" data-delete-account>{{ icon('trash', 15) }} Supprimer</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" data-close>Annuler</button>
+      <button class="btn primary">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal wide" id="import-modal">
+  <div class="modal-head"><h2>Importer un CSV</h2><button type="button" class="icon-btn" data-close>{{ icon('x') }}</button></div>
+  <div class="modal-body stack">
+    <div class="form-grid">
+      <label class="field"><span>Compte</span>
+        <select class="select" name="account_id" data-import-account>
+          {% for a in all_accounts %}<option value="{{ a.id }}">{{ a.display }} — {{ a.platform_name }}</option>{% endfor %}
+        </select></label>
+      <label class="field"><span>Type de fichier</span>
+        <select class="select" data-import-kind><option value="">Détection automatique</option><option value="stats">Statistiques par jour</option><option value="posts">Liste de posts</option></select></label>
+    </div>
+    <label class="drop-zone" data-drop>
+      <input type="file" accept=".csv,.tsv,.txt,text/csv" hidden data-file>
+      {{ icon('upload', 22) }}<div><b>Dépose le fichier CSV</b> ou clique pour le choisir</div>
+      <div class="small">TikTok Studio (Vue d'ensemble, Abonnés, Contenu), Spotify for Artists (Audience), Instagram, X… Les colonnes sont reconnues en français et en anglais. Un .xlsx s'exporte en CSV depuis Numbers ou Excel.</div>
+    </label>
+    <div data-mapping class="hidden">
+      <p class="small muted" data-summary></p>
+      <div class="table-wrap"><table class="table map-table"><thead><tr><th>Colonne du fichier</th><th>Exemple</th><th>Correspond à</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div data-result class="hidden import-result"></div>
+  </div>
+  <div class="modal-foot"><button type="button" class="btn" data-close>Fermer</button><button type="button" class="btn primary" data-run-import disabled>Importer</button></div>
+</dialog>
+
+<dialog class="modal" id="entry-modal">
+  <div class="modal-head"><h2>Saisie rapide</h2><button type="button" class="icon-btn" data-close>{{ icon('x') }}</button></div>
+  <div class="modal-body">
+    <label class="field" style="margin-bottom:12px"><span>Compte</span>
+      <select class="select" data-entry-account>
+        {% for a in all_accounts %}<option value="{{ a.id }}">{{ a.display }} — {{ a.platform_name }}</option>{% endfor %}
+      </select></label>
+    <div class="seg" style="margin-bottom:14px"><button type="button" class="on" data-entry-tab="snap">Chiffres du jour</button><button type="button" data-entry-tab="post">Un post</button></div>
+    <form id="snap-form" class="form-grid">
+      <label class="field"><span>Date</span><input class="input" type="date" name="day" value="{{ today_iso }}"></label>
+      <label class="field"><span>Abonnés (total)</span><input class="input" type="number" name="followers" min="0"></label>
+      <label class="field"><span>Vues / écoutes du jour</span><input class="input" type="number" name="views_day" min="0"></label>
+      <label class="field"><span>Vues totales (cumul)</span><input class="input" type="number" name="total_views" min="0"></label>
+      <label class="field"><span>Nombre de posts</span><input class="input" type="number" name="posts_count" min="0"></label>
+      <label class="field"><span>Couverture / auditeurs</span><input class="input" type="number" name="reach" min="0"></label>
+      <div class="full row" style="justify-content:flex-end"><button class="btn primary">Enregistrer le relevé</button></div>
+    </form>
+    <form id="post-form" class="form-grid hidden">
+      <label class="field"><span>Publié le</span><input class="input" type="datetime-local" name="published_at" required></label>
+      <label class="field"><span>Format</span><select class="select" name="kind">{% for k, v in formats.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+      <label class="field full"><span>Légende / titre</span><input class="input" name="caption"></label>
+      <label class="field full"><span>Lien</span><input class="input" name="url" placeholder="https://…"></label>
+      <label class="field"><span>Vues</span><input class="input" type="number" name="views" min="0"></label>
+      <label class="field"><span>Likes</span><input class="input" type="number" name="likes" min="0"></label>
+      <label class="field"><span>Commentaires</span><input class="input" type="number" name="comments" min="0"></label>
+      <label class="field"><span>Partages</span><input class="input" type="number" name="shares" min="0"></label>
+      <label class="field"><span>Enregistrements</span><input class="input" type="number" name="saves" min="0"></label>
+      <label class="field"><span>Rétention (%)</span><input class="input" type="number" name="retention_pct" min="0" max="100" step="0.1"></label>
+      <div class="full row" style="justify-content:flex-end"><button class="btn primary">Enregistrer le post</button></div>
+    </form>
+  </div>
+</dialog>

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% import "sorties/_macros.html" as m %}
+{% block title %}Kit presse · Sorties{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/sorties/sorties.css">{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/sorties">Sorties</a></div>{% endblock %}
+{% block heading %}Kit presse (EPK){% endblock %}
+{% block actions %}<a class="btn primary" href="/sorties/epk/imprimer" target="_blank">{{ icon('external', 15) }} Version imprimable</a>{% endblock %}
+{% block content %}
+{{ m.subnav(sub) }}
+{% set me = epk.me %}
+<div class="split" style="grid-template-columns: 420px minmax(0,1fr)">
+  <form class="card stack" data-settings-form>
+    <div class="s-eyebrow">Identité</div>
+    <div class="form-grid">
+      <label class="field"><span>Nom d'artiste</span><input class="input" name="artist_name" value="{{ me.artist_name }}"></label>
+      <label class="field"><span>Nom légal (contrats)</span><input class="input" name="legal_name" value="{{ me.legal_name }}"></label>
+      <label class="field full"><span>Accroche</span><input class="input" name="tagline" value="{{ me.tagline }}"></label>
+      <label class="field"><span>Ville</span><input class="input" name="city" value="{{ me.city }}"></label>
+      <label class="field"><span>Société de gestion / IPI</span><input class="input" name="pro" value="{{ me.pro }}"></label>
+    </div>
+    <label class="field"><span>Bio</span><textarea class="textarea" name="bio" rows="7">{{ me.bio }}</textarea><small>Une ligne vide sépare les paragraphes.</small></label>
+    <label class="field"><span>Bio courte</span><textarea class="textarea" name="bio_short" rows="2">{{ me.bio_short }}</textarea></label>
+    <div class="s-eyebrow">Contact</div>
+    <div class="form-grid">
+      <label class="field"><span>E-mail</span><input class="input" type="email" name="email" value="{{ me.email }}"></label>
+      <label class="field"><span>Booking</span><input class="input" type="email" name="booking_email" value="{{ me.booking_email }}"></label>
+      <label class="field"><span>Téléphone</span><input class="input" name="phone" value="{{ me.phone }}"></label>
+      <label class="field"><span>Adresse (contrats)</span><input class="input" name="address" value="{{ me.address }}"></label>
+    </div>
+    <div class="s-eyebrow">Liens</div>
+    <div class="form-grid">
+      {% for k, label in [('spotify_artist', 'Spotify'), ('apple_artist', 'Apple Music'), ('deezer_artist', 'Deezer'), ('youtube', 'YouTube'), ('instagram', 'Instagram'), ('tiktok', 'TikTok'), ('website', 'Site')] %}
+      <label class="field"><span>{{ label }}</span><input class="input" type="url" name="{{ k }}" value="{{ me[k] }}" placeholder="https://"></label>
+      {% endfor %}
+    </div>
+    <div class="s-eyebrow">Titres affichés</div>
+    <div class="s-check-list">
+      {% for t in epk.all_tracks %}<label class="check"><input type="checkbox" data-epk-track="{{ t.id }}" {% if not t.epk_hidden %}checked{% endif %}> {{ t.title }} <span class="muted small">{{ t.status_label }}</span></label>{% endfor %}
+    </div>
+    <button class="btn primary" type="submit">Enregistrer</button>
+  </form>
+  <iframe class="s-epk-frame" src="/sorties/epk/imprimer?apercu=1" title="Aperçu du kit presse" data-epk-frame></iframe>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/sorties/sorties.js"></script>{% endblock %}

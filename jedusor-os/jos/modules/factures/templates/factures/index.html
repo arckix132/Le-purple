@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Factures{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/factures/factures.css">{% endblock %}
+{% block heading %}Factures{% endblock %}
+{% block actions %}
+<a class="btn" href="/factures/doc/nouveau?type=devis">{{ icon('plus', 16) }} Devis</a>
+<a class="btn primary" href="/factures/doc/nouveau?type=facture">{{ icon('plus', 16) }} Facture</a>
+{% endblock %}
+{% block content %}
+{% include "factures/_tabs.html" %}
+<div class="grid grid-4" style="margin-bottom:16px">
+  <a class="stat" href="/factures?type=facture&status=emise,envoyee,partielle,en_retard"><div class="stat-label">À encaisser</div><div class="stat-value">{{ (ov.receivable_cents / 100) | eur }}</div><div class="stat-foot">{{ ov.receivable_count }} facture(s) ouverte(s)</div></a>
+  <a class="stat" href="/factures?status=en_retard"><div class="stat-label">En retard</div><div class="stat-value{% if ov.overdue_count %} fac-bad{% endif %}">{{ (ov.overdue_cents / 100) | eur }}</div><div class="stat-foot">{{ ov.overdue_count }} facture(s)</div></a>
+  <a class="stat" href="/factures?type=devis&status=emis,envoye"><div class="stat-label">Devis en attente</div><div class="stat-value">{{ (ov.quotes_cents / 100) | eur }}</div><div class="stat-foot">{{ ov.quotes_count }} devis</div></a>
+  <a class="stat" href="/factures/urssaf"><div class="stat-label">CA encaissé ce mois</div><div class="stat-value">{{ (ca_month / 100) | eur }}</div>
+    <div class="stat-delta {% if ca_month >= ca_prev %}up{% else %}down{% endif %}">{{ (ca_prev / 100) | eur }} le mois dernier</div></a>
+</div>
+{% if not any_doc %}
+<div class="card"><div class="empty">
+  {{ icon('invoice', 30) }}
+  <h3>Aucun devis ni facture pour l'instant</h3>
+  <p>Crée un devis, fais-le accepter puis transforme-le en facture en un clic. Les numéros (D-, F-, A-) sont attribués à la validation, sans trou.</p>
+  <div class="row" style="justify-content:center"><a class="btn" href="/factures/doc/nouveau?type=devis">Nouveau devis</a><a class="btn primary" href="/factures/doc/nouveau?type=facture">Nouvelle facture</a></div>
+</div></div>
+{% else %}
+<div class="card flush">
+  <div class="row between" style="padding:12px 14px">
+    <div class="row">
+      {% for key, label in [('', 'Tout'), ('devis', 'Devis'), ('facture', 'Factures'), ('avoir', 'Avoirs')] %}
+      <a class="chip {% if f_type == key %}on{% endif %}" href="/factures?type={{ key }}{% if q %}&q={{ q | urlencode }}{% endif %}">{{ label }}</a>
+      {% endfor %}
+      {% if f_status %}<a class="chip on" href="/factures?type={{ f_type }}">Filtre : {{ f_status.replace('_', ' ') }} {{ icon('x', 12) }}</a>{% endif %}
+    </div>
+    <form class="searchbox" method="get" action="/factures">{{ icon('search', 15) }}<input type="hidden" name="type" value="{{ f_type }}"><input class="input sm" name="q" value="{{ q }}" placeholder="Numéro, client, objet…"></form>
+  </div>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th data-sort="text">Numéro</th><th data-sort="text">Client</th><th>Objet</th><th data-sort="text">Date</th><th data-sort="text">Échéance</th><th class="num" data-sort="num">Total TTC</th><th class="num" data-sort="num">Reste</th><th>Statut</th></tr></thead>
+    <tbody>
+    {% for d in docs %}
+      <tr class="clickable" onclick="location.href='/factures/doc/{{ d.id }}'">
+        <td><a href="/factures/doc/{{ d.id }}"><b>{{ d.display_number }}</b></a><div class="muted small">{{ d.type_label }}</div></td>
+        <td>{{ d.client_name or '—' }}</td>
+        <td class="muted">{{ d.subject or '' }}</td>
+        <td data-value="{{ d.issue_date or '' }}">{{ d.issue_date | date_fr if d.issue_date else '—' }}</td>
+        <td data-value="{{ d.due_date or d.valid_until or '' }}">{{ (d.due_date or d.valid_until) | date_fr if (d.due_date or d.valid_until) else '—' }}</td>
+        <td class="num">{{ (d.total_ttc_cents / 100) | eur }}</td>
+        <td class="num">{% if d.type == 'facture' and d.number and d.remaining_cents %}{{ (d.remaining_cents / 100) | eur }}{% else %}<span class="faint">—</span>{% endif %}</td>
+        <td><span class="badge {{ d.status_tone }}">{{ d.status_label }}{% if d.overdue_days %} · {{ d.overdue_days }} j{% endif %}</span></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="muted" style="text-align:center;padding:28px">Aucun document ne correspond à ce filtre.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

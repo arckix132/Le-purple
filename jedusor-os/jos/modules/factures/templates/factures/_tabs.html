@@ -1,0 +1,8 @@
+<nav class="tabs fac-tabs">
+  {% for key, label, url in [('documents','Documents','/factures'),('clients','Clients','/factures/clients'),('catalogue','Catalogue','/factures/catalogue'),('urssaf','URSSAF & CA','/factures/urssaf'),('efacturation','E-facturation','/factures/efacturation'),('reglages','Réglages','/factures/reglages')] %}
+  <a class="tab {% if tab == key %}on{% endif %}" href="{{ url }}">{{ label }}</a>
+  {% endfor %}
+</nav>
+{% if settings_missing and tab != 'reglages' %}
+<div class="callout warn" style="margin-bottom:16px">{{ icon('alert', 16) }}<div>Infos émetteur incomplètes ({{ settings_missing | join(', ') }}) : impossible de valider une facture tant qu'elles manquent. <a class="link" href="/factures/reglages">Compléter les réglages</a></div></div>
+{% endif %}

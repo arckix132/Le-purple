@@ -411,17 +411,17 @@ def _g2p(w: str, elided: bool = False) -> list[Phone]:
     i = 0
     while i < end:
         c = w[i]
-        nxt = w[i + 1] if i + 1 < n else ""
+        nxt = w[i + 1] if i + 1 < n else "#"  # sentinelle : "" serait « dans » toute chaîne
         rest = w[i:]
 
         # ------------------------------------------------------------------ voyelles
         if c in "aàâä":
             if c == "a" and nxt in "iî" and w[i + 2:i + 3] in ("n", "m") and _is_nasal(w, i + 2):
                 emit("I", i, i + 3); i += 3; continue           # pain, faim
-            if c == "a" and rest.startswith("ill"):
-                emit("aj", i, i + 4 if rest.startswith("ille") else i + 3); i += 3; continue  # travaille
-            if c == "a" and rest.startswith("il") and i + 2 >= end:
-                emit("aj", i, i + 2); i += 2; continue          # travail
+            if c == "a" and rest.startswith("aill"):
+                emit("aj", i, i + 4); i += 4; continue          # travaille
+            if c == "a" and rest.startswith("ail") and i + 3 >= end:
+                emit("aj", i, i + 3); i += 3; continue          # travail
             if c == "a" and nxt in "iî":
                 emit("E", i, i + 2); i += 2; continue           # lait, maison
             if c == "a" and nxt == "y":

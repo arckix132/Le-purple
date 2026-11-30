@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% import "sorties/_macros.html" as m %}
+{% block title %}{{ title }} · Sorties{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/sorties/sorties.css">{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/sorties">Sorties</a> / <a href="/sorties/licences">Licences</a></div>{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block actions %}{% if lic.id %}<a class="btn primary" href="/sorties/licences/{{ lic.id }}/contrat.pdf" target="_blank">{{ icon('download', 15) }} PDF à signer</a>{% endif %}{% endblock %}
+{% block content %}
+{{ m.subnav(sub) }}
+<div class="split" style="grid-template-columns: minmax(0,1fr) 400px">
+  <div>
+  {% if articles %}
+    <article class="s-doc">
+      <div class="s-eyebrow">{{ lic.type_label }}</div>
+      <h2>Contrat de licence d'exploitation — « {{ lic.beat_title }} »</h2>
+      <div class="callout {{ 'bad' if lic.exclusive else 'warn' }}" style="margin:14px 0">{{ icon('alert', 15) }}<span>{{ disclaimer }}</span></div>
+      <h3>Entre les soussignés</h3>
+      <p>{{ parties.producer }}</p><p>Et</p><p>{{ parties.licensee }}</p>
+      <h3>Conditions essentielles</h3>
+      <dl class="kv">{% for k, v in summary %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}</dl>
+      {% for a in articles %}
+        <h3>Article {{ a.number }} — {{ a.title }}</h3>
+        {% for p in a.paragraphs %}<p>{{ p }}</p>{% endfor %}
+      {% endfor %}
+      <h3>Signatures</h3>
+      <p>Fait à ____________, le ____ / ____ / ________, en deux exemplaires originaux.</p>
+      <div class="s-sign"><div>Le Concédant (producteur)<br>« Lu et approuvé »</div><div>Le Licencié (artiste)<br>« Lu et approuvé »</div></div>
+    </article>
+  {% else %}
+    <div class="card stack">
+      <div class="s-eyebrow">Comment ça marche</div>
+      <p style="margin:0">Choisis le type de licence : les valeurs habituelles (prix, limites, durée, parts SACEM) se remplissent, ajuste-les puis enregistre. Le contrat complet s'affiche ensuite en articles, avec le PDF prêt à signer.</p>
+      <dl class="kv">
+        {% for k, t in license_types.items() %}<dt>{{ t.short }}</dt><dd>{{ t.label }} — {{ t.defaults.price | eur(0) }}{% if t.defaults.stream_limit %}, {{ t.defaults.stream_limit | num }} streams{% else %}, illimité{% endif %}</dd>{% endfor %}
+      </dl>
+      <div class="callout warn">{{ icon('alert', 15) }}<span>{{ disclaimer }}</span></div>
+    </div>
+  {% endif %}
+  </div>
+
+  <form class="card stack" data-license-form data-license-id="{{ lic.id or '' }}" style="position:sticky;top:80px">
+    <div class="seg" style="align-self:flex-start">
+      {% for k, label in [('vente', 'Je vends'), ('achat', "J'achète")] %}<button type="button" data-direction="{{ k }}" class="{% if lic.direction == k %}on{% endif %}">{{ label }}</button>{% endfor %}
+    </div>
+    <input type="hidden" name="direction" value="{{ lic.direction }}">
+    <label class="field"><span>Type de licence</span>
+      <select class="select" name="license_type">{% for k, t in license_types.items() %}<option value="{{ k }}" {% if k == lic.license_type %}selected{% endif %}>{{ t.label }}</option>{% endfor %}</select>
+    </label>
+    <div class="form-grid">
+      <label class="field full"><span>Instrumental</span><input class="input" name="beat_title" value="{{ lic.beat_title or '' }}" required list="s-tracks"></label>
+      <input type="hidden" name="track_id" value="{{ lic.track_id or '' }}">
+    </div>
+    <div class="s-eyebrow">Producteur (Concédant)</div>
+    <div class="form-grid">
+      <label class="field"><span>Nom légal</span><input class="input" name="producer_legal" value="{{ lic.producer_legal or '' }}"></label>
+      <label class="field"><span>Nom d'artiste</span><input class="input" name="producer_artist" value="{{ lic.producer_artist or '' }}"></label>
+      <label class="field"><span>E-mail</span><input class="input" type="email" name="producer_email" value="{{ lic.producer_email or '' }}"></label>
+      <label class="field"><span>Adresse</span><input class="input" name="producer_address" value="{{ lic.producer_address or '' }}"></label>
+    </div>
+    <div class="s-eyebrow">Artiste (Licencié)</div>
+    <div class="form-grid">
+      <label class="field"><span>Nom légal</span><input class="input" name="licensee_legal" value="{{ lic.licensee_legal or '' }}"></label>
+      <label class="field"><span>Nom d'artiste</span><input class="input" name="licensee_artist" value="{{ lic.licensee_artist or '' }}"></label>
+      <label class="field"><span>E-mail</span><input class="input" type="email" name="licensee_email" value="{{ lic.licensee_email or '' }}"></label>
+      <label class="field"><span>Adresse</span><input class="input" name="licensee_address" value="{{ lic.licensee_address or '' }}"></label>
+    </div>
+    <div class="s-eyebrow">Conditions</div>
+    <div class="form-grid">
+      <label class="field"><span>Prix (€)</span><input class="input" type="number" step="0.01" min="0" name="price" value="{{ lic.price }}"></label>
+      <label class="field"><span>Crédit obligatoire</span><input class="input" name="credit_text" value="{{ lic.credit_text or '' }}" placeholder="prod. X"></label>
+      <label class="field"><span>Streams max.</span><input class="input" type="number" min="0" name="stream_limit" value="{{ lic.stream_limit if lic.stream_limit is not none else '' }}" placeholder="Illimité"></label>
+      <label class="field"><span>Ventes max.</span><input class="input" type="number" min="0" name="sales_limit" value="{{ lic.sales_limit if lic.sales_limit is not none else '' }}" placeholder="Illimité"></label>
+      <label class="field"><span>Clips monétisés</span><input class="input" type="number" min="0" name="video_limit" value="{{ lic.video_limit if lic.video_limit is not none else '' }}" placeholder="Illimité"></label>
+      <label class="field"><span>Durée (années)</span><input class="input" type="number" min="1" max="99" name="duration_years" value="{{ lic.duration_years or '' }}" placeholder="Durée légale"></label>
+      <label class="field"><span>Part SACEM producteur (% musique)</span><input class="input" type="number" step="0.01" min="0" max="100" name="producer_music_share" value="{{ lic.producer_music_share }}"></label>
+      <label class="field"><span>Part éditoriale producteur (%)</span><input class="input" type="number" step="0.01" min="0" max="100" name="producer_publishing_share" value="{{ lic.producer_publishing_share }}"></label>
+      <label class="field"><span>Part master producteur (%)</span><input class="input" type="number" step="0.01" min="0" max="100" name="producer_master_share" value="{{ lic.producer_master_share }}"></label>
+      <label class="field"><span>Territoire</span><input class="input" name="territory" value="{{ lic.territory }}"></label>
+      <label class="field"><span>Date d'effet</span><input class="input" type="date" name="effective_date" value="{{ lic.effective_date or '' }}"></label>
+      <label class="check" style="margin-top:20px"><input type="checkbox" name="radio" {% if lic.radio %}checked{% endif %}> Radio / TV autorisées</label>
+    </div>
+    <label class="field"><span>Conditions particulières</span><textarea class="textarea" name="extra_clauses" rows="3" placeholder="Samples, livraison, paiement en plusieurs fois…">{{ lic.extra_clauses or '' }}</textarea></label>
+    <div class="row between">
+      {% if lic.id %}<button class="btn danger sm" type="button" data-license-delete>{{ icon('trash', 14) }} Supprimer</button>{% else %}<span></span>{% endif %}
+      <button class="btn primary" type="submit">{{ 'Mettre à jour' if lic.id else 'Générer le contrat' }}</button>
+    </div>
+  </form>
+</div>
+<datalist id="s-tracks">{% for t in tracks %}<option value="{{ t.title }}" data-id="{{ t.id }}">{% endfor %}</datalist>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/sorties/sorties.js"></script>{% endblock %}

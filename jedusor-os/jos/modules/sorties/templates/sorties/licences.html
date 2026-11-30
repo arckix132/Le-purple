@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% import "sorties/_macros.html" as m %}
+{% block title %}Licences · Sorties{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/sorties/sorties.css">{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/sorties">Sorties</a></div>{% endblock %}
+{% block heading %}Licences de beats{% endblock %}
+{% block actions %}
+  <a class="btn" href="/sorties/licences/nouvelle?sens=achat">J'achète une prod</a>
+  <a class="btn primary" href="/sorties/licences/nouvelle">{{ icon('plus', 15) }} Je vends une prod</a>
+{% endblock %}
+{% block content %}
+{{ m.subnav(sub) }}
+{% if licenses %}
+<div class="card flush"><div class="table-wrap"><table class="table">
+  <thead><tr><th data-sort="text">Instrumental</th><th data-sort="text">Licence</th><th data-sort="text">Sens</th><th data-sort="text">Avec</th><th data-sort="num" class="num">Prix</th><th data-sort="text">Date d'effet</th><th></th></tr></thead>
+  <tbody>
+  {% for l in licenses %}
+    <tr class="clickable" data-href="/sorties/licences/{{ l.id }}">
+      <td><a href="/sorties/licences/{{ l.id }}"><b>{{ l.beat_title }}</b></a></td>
+      <td><span class="badge {{ 'accent' if l.exclusive else 'outline' }}">{{ l.type_short }}</span></td>
+      <td class="muted">{{ l.direction_label }}</td>
+      <td>{{ l.counterpart }}</td>
+      <td class="num">{{ l.price | eur }}</td>
+      <td class="muted">{{ l.effective_date | date_fr if l.effective_date else '—' }}</td>
+      <td class="actions"><a class="btn sm" href="/sorties/licences/{{ l.id }}/contrat.pdf" target="_blank">PDF</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+{% else %}
+<div class="empty">
+  {{ icon('file', 28) }}
+  <h3>Aucun contrat de licence</h3>
+  <p>Génère un contrat clair quand tu vends une prod (licence MP3, WAV, stems ou exclusive) ou quand tu achètes une instru : prix, limites de streams, crédit « prod. », part SACEM, durée, territoire. PDF prêt à signer.</p>
+  <div class="row" style="justify-content:center"><a class="btn primary" href="/sorties/licences/nouvelle">Je vends une prod</a><a class="btn" href="/sorties/licences/nouvelle?sens=achat">J'achète une prod</a></div>
+</div>
+{% endif %}
+<div class="callout warn" style="margin-top:16px">{{ icon('alert', 15) }}<span>Les contrats générés sont des modèles indicatifs. Pour une exclusive, fais relire par un juriste.</span></div>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/sorties/sorties.js"></script>{% endblock %}

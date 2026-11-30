@@ -1,0 +1,18 @@
+{% macro acc(a, sub=true, size='') -%}
+<span class="acc"><span class="acc-icon {{ size }}" style="--c: {{ a.swatch }}">{{ icon(a.icon, 15 if size else 16) }}</span>
+  <span class="acc-name"><b>{{ a.display }}</b>{% if sub %}<small>{{ a.platform_name }}{% if a.label %} · {{ a.handle_display }}{% endif %}{% if a.client_of %} · client {{ a.client_of }}{% endif %}</small>{% endif %}</span></span>
+{%- endmacro %}
+
+{% macro delta(v, suffix='') -%}
+{%- if v is none -%}<span class="faint">—</span>
+{%- else -%}<span class="{{ 'delta-up' if v.abs > 0 else 'delta-down' if v.abs < 0 else 'muted' }}">{{ f.signed(v.abs) }}{{ suffix }}</span>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro pct(v) -%}{{ f.pct(v) if v is not none else '—' }}{%- endmacro %}
+
+{% macro tip(text) -%}<span class="tipq" tabindex="0" data-tip="{{ text }}">?</span>{%- endmacro %}
+
+{% macro sync_button(a, cls='sm') -%}
+{% if a.connected %}<button class="btn {{ cls }}" data-sync="{{ a.id }}" title="Interroger l'API maintenant">{{ icon('refresh', 14) }} Actualiser</button>{% endif %}
+{%- endmacro %}

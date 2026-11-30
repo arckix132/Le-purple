@@ -1,0 +1,25 @@
+<dialog class="modal wide" id="client-dialog">
+  <form id="client-form" onsubmit="return false">
+  <div class="modal-head"><h2 id="client-dialog-title">Client</h2><button class="icon-btn" type="button" data-close>{{ icon('x') }}</button></div>
+  <div class="modal-body">
+    <input type="hidden" name="id">
+    <div class="form-grid">
+      <div class="field full"><span>Type</span>
+        <div class="row"><label class="check"><input type="radio" name="kind" value="particulier" checked> Particulier</label><label class="check"><input type="radio" name="kind" value="pro"> Professionnel (B2B)</label></div></div>
+      <label class="field"><span>Nom / raison sociale</span><input class="input" name="name" required></label>
+      <label class="field"><span>Contact</span><input class="input" name="contact" placeholder="Prénom Nom"></label>
+      <label class="field"><span>E-mail</span><input class="input" type="email" name="email"></label>
+      <label class="field"><span>Téléphone</span><input class="input" name="phone"></label>
+      <label class="field full"><span>Adresse de facturation</span><textarea class="textarea" name="address" style="min-height:56px"></textarea></label>
+      <label class="field"><span>Code postal</span><input class="input" name="postcode"></label>
+      <label class="field"><span>Ville</span><input class="input" name="city"></label>
+      <label class="field"><span>Pays</span><input class="input" name="country" value="France"></label>
+      <label class="field pro-only"><span>SIRET (ou SIREN)</span><input class="input" name="siret" placeholder="14 chiffres"><small>SIREN obligatoire sur les factures B2B (réforme 2026).</small></label>
+      <label class="field pro-only"><span>N° TVA intracommunautaire</span><input class="input" name="vat_number"></label>
+      <label class="field full"><span>Adresse de livraison (si différente)</span><textarea class="textarea" name="delivery_address" style="min-height:56px"></textarea></label>
+      <label class="field full"><span>Notes internes</span><textarea class="textarea" name="notes" style="min-height:56px"></textarea></label>
+    </div>
+  </div>
+  <div class="modal-foot"><button class="btn danger hidden" type="button" id="client-delete">Supprimer</button><span class="spacer"></span><button class="btn" type="button" data-close>Annuler</button><button class="btn primary" type="submit" id="client-save">Enregistrer</button></div>
+  </form>
+</dialog>

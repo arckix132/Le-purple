@@ -169,27 +169,27 @@ def create_quote(cid: int):
         params["email"] = c["email"]
     if c.get("handle"):
         params["handle"] = c["handle"]
+    target = "/factures/devis/nouveau"
     fn = getattr(inv, "get_or_create_client", None) if inv else None
     if callable(fn):
         try:
             accepted = inspect.signature(fn).parameters
-            candidates = {"name": c["name"], "email": c.get("email") or "", "handle": c.get("handle") or "",
-                          "instagram": c.get("handle") or "", "notes": f"Fiche Clients #{cid}"}
-            if any(p.kind == p.VAR_KEYWORD for p in accepted.values()):
-                kwargs = candidates
-            else:
-                kwargs = {k: v for k, v in candidates.items() if k in accepted}
-            client = fn(**kwargs)
+            candidates = {"email": c.get("email") or "", "external_ref": f"clients:{cid}",
+                          "contact": c.get("first_name") or "", "update": True}
+            kwargs = {k: v for k, v in candidates.items() if k in accepted}
+            client = fn(c["name"], **kwargs)
             client_id = client.get("id") if isinstance(client, dict) else client
             if client_id:
                 params["client_id"] = client_id
+                params["type"] = "devis"
+                target = "/factures/doc/nouveau"
         except Exception:  # l'intégration ne doit jamais bloquer : on retombe sur les paramètres d'URL
             log.exception("Factures : get_or_create_client en échec")
     try:
         service.add_event(cid, "devis", f"Devis préparé : {params['item']}")
     except Exception:
         log.exception("Journalisation du devis en échec")
-    return RedirectResponse(f"/factures/devis/nouveau?{urlencode(params)}", status_code=303)
+    return RedirectResponse(f"{target}?{urlencode(params)}", status_code=303)
 
 
 # ---------------------------------------------------------------- API : fiches

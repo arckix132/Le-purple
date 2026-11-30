@@ -331,7 +331,6 @@ def create_contact(data: dict[str, Any], at: str | None = None, is_example: bool
     stamp = to_stamp(at)
     clean.update(stage="repere", max_stage=0, stage_changed_at=stamp, created_at=stamp, updated_at=stamp,
                  is_example=1 if is_example else 0)
-    cols = ", ".join(clean)
     with db.tx() as conn:
         pos = conn.execute("SELECT COALESCE(MIN(position), 0) - 1 FROM clients_contacts WHERE stage='repere'").fetchone()[0]
         clean["position"] = pos

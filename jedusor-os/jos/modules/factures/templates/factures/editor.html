@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/factures/factures.css">{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/factures">Factures</a> / {{ doc.type_label }}</div>{% endblock %}
+{% block heading %}{% if doc.id %}{{ doc.type_label }} — brouillon{% else %}Nouveau {{ 'devis' if doc.type == 'devis' else 'document : ' ~ doc.type_label | lower }}{% endif %}{% endblock %}
+{% block actions %}
+<span class="muted small no-print"><kbd>⌘S</kbd> enregistrer · <kbd>⌘↵</kbd> ligne</span>
+<button class="btn" type="button" id="btn-preview" {% if not doc.id %}disabled{% endif %}>{{ icon('file', 16) }} Aperçu</button>
+<button class="btn" type="button" id="btn-save">{{ icon('check', 16) }} Enregistrer</button>
+<button class="btn primary" type="button" id="btn-validate">{{ icon('lock', 16) }} Valider</button>
+{% endblock %}
+{% block content %}
+{% include "factures/_tabs.html" %}
+<div id="fac" data-page="editor"></div>
+<script type="application/json" id="fac-data">{{ data | tojson }}</script>
+<div class="split">
+  <div class="stack">
+    <section class="card">
+      <form class="form-grid" id="doc-form" onsubmit="return false">
+        <label class="field"><span>Client</span>
+          <div class="row" style="flex-wrap:nowrap">
+            <select class="select" name="client_id" id="client-select"><option value="">— Choisir un client —</option></select>
+            <button class="btn" type="button" data-open="client-dialog" title="Nouveau client">{{ icon('plus', 15) }}</button>
+          </div>
+        </label>
+        <label class="field"><span>Objet</span><input class="input" name="subject" placeholder="Ex. Refonte du profil Instagram"></label>
+        <label class="field"><span>Date d'émission</span><input class="input" type="date" name="issue_date"><small>Vide = date du jour à la validation.</small></label>
+        {% if doc.type == 'devis' %}
+        <label class="field"><span>Valable jusqu'au</span><input class="input" type="date" name="valid_until"><small>Vide = {{ data.quote_validity_days }} jours après émission.</small></label>
+        {% else %}
+        <label class="field"><span>Échéance</span><input class="input" type="date" name="due_date"><small>Vide = {{ data.payment_days }} jours après émission.</small></label>
+        {% endif %}
+        <label class="field"><span>{{ 'Début de prestation prévu' if doc.type == 'devis' else 'Date de la prestation / livraison' }}</span><input class="input" type="date" name="service_date"></label>
+        <label class="field"><span>Fin de période (optionnel)</span><input class="input" type="date" name="service_end"></label>
+      </form>
+    </section>
+    <section class="card flush">
+      <header class="card-head"><h2 class="card-title">{{ icon('list', 16) }} Lignes</h2><span class="spacer"></span>
+        <select class="select sm" id="catalog-pick" style="width:auto;max-width:260px"><option value="">Ajouter depuis le catalogue…</option></select>
+      </header>
+      <div class="table-wrap">
+      <table class="table fac-lines" id="lines">
+        <thead><tr><th style="min-width:220px">Désignation</th><th class="num">Qté</th><th>Unité</th><th class="num">PU HT</th><th class="num">Remise %</th><th class="num vat-col">TVA</th><th>Nature</th><th class="num">Total HT</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      </div>
+      <div style="padding:10px 14px"><button class="btn sm" type="button" id="btn-add-line">{{ icon('plus', 14) }} Ajouter une ligne</button></div>
+    </section>
+    <section class="card">
+      <div class="form-grid">
+        <label class="field"><span>Notes / conditions particulières</span><textarea class="textarea" name="notes" form="doc-form" placeholder="Affichées sur le document"></textarea></label>
+        <label class="field"><span>Adresse de livraison (si différente)</span><textarea class="textarea" name="delivery_address" form="doc-form" placeholder="Vide = adresse de facturation (ou celle de la fiche client)"></textarea></label>
+      </div>
+    </section>
+  </div>
+  <aside class="stack">
+    <section class="card">
+      <header class="card-head"><h2 class="card-title">{{ icon('euro', 16) }} Totaux</h2></header>
+      <dl class="kv fac-totals" id="totals"></dl>
+      {% if data.regime == 'franchise' %}<p class="muted small" style="margin:10px 0 0">Franchise en base : TVA non applicable, art. 293 B du CGI.</p>{% endif %}
+    </section>
+    <section class="card" id="readiness-card">
+      <header class="card-head"><h2 class="card-title">{{ icon('check', 16) }} Avant validation</h2></header>
+      <div id="readiness" class="small muted">Enregistre le brouillon pour vérifier les mentions obligatoires.</div>
+    </section>
+    {% if doc.id %}
+    <section class="card stack" style="gap:8px">
+      <a class="btn" href="/factures/doc/{{ doc.id }}/pdf">{{ icon('download', 15) }} PDF du brouillon</a>
+      <button class="btn danger" type="button" id="btn-delete">{{ icon('trash', 15) }} Supprimer le brouillon</button>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+
+<dialog class="modal wide" id="preview-dialog">
+  <div class="modal-head"><h2>Aperçu</h2><button class="icon-btn" data-close>{{ icon('x') }}</button></div>
+  <div class="modal-body fac-preview" id="preview-body"></div>
+</dialog>
+
+<dialog class="modal" id="validate-dialog">
+  <div class="modal-head"><h2>Valider le document</h2><button class="icon-btn" data-close>{{ icon('x') }}</button></div>
+  <div class="modal-body stack">
+    <div id="validate-check"></div>
+    <div class="callout">{{ icon('lock', 16) }}<div>Le document reçoit son numéro définitif et n'est plus modifiable. Une erreur se corrige ensuite par un avoir.</div></div>
+  </div>
+  <div class="modal-foot"><button class="btn" data-close>Annuler</button><button class="btn primary" id="btn-validate-confirm">Valider et numéroter</button></div>
+</dialog>
+
+{% include "factures/_client_dialog.html" %}
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/factures/factures.js"></script>{% endblock %}

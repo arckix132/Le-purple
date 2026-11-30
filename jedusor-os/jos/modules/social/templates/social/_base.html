@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="/static/social/social.css">{% endblock %}
+{% block content %}
+<nav class="tabs soc-tabs no-print" aria-label="Sections Réseaux">
+  {% for key, href, label in tabs %}<a class="tab {% if tab == key %}on{% endif %}" href="{{ href }}">{{ label }}</a>{% endfor %}
+</nav>
+{% block page %}{% endblock %}
+{% endblock %}

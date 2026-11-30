@@ -1,0 +1,91 @@
+/* Beat Digger : compléments au design system (os.css). Dense, sobre, une seule couleur d'accent. */
+.bd-gap { margin-bottom: 16px; }
+.bd-h2 { font-size: 15px; }
+.bd-sel-head { margin-bottom: 12px; align-items: flex-end; }
+.bd-sel-meta { margin-top: 2px; }
+.bd-warn { color: var(--warn); }
+.bd-day { width: auto; min-width: 180px; }
+.bd-ellipsis { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.bd-licence { margin: 10px 0 22px; }
+.bd-licence .i { vertical-align: -2px; }
+.bd-empty-sel .empty { padding: 32px 20px; }
+
+/* ---------- Cartes de la sélection ---------- */
+.bd-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.bd-pick { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); min-width: 0; transition: opacity .15s, border-color .15s; }
+.bd-pick:hover { border-color: var(--border-strong); }
+.bd-pick.is-out { opacity: .45; }
+.bd-pick.is-kept { border-color: var(--accent); }
+.bd-pick.playing { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--shadow); }
+.bd-thumb { position: relative; aspect-ratio: 16 / 9; background: var(--surface-3); }
+.bd-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bd-rank, .bd-dur { position: absolute; top: 7px; padding: 1px 6px; border-radius: 4px; font-size: 11.5px; font-weight: 650; background: rgba(10, 10, 12, .72); color: #fff; font-variant-numeric: tabular-nums; }
+.bd-rank { left: 7px; }
+.bd-dur { right: 7px; top: auto; bottom: 7px; }
+.bd-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 42px; height: 42px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); cursor: pointer; opacity: .92; box-shadow: var(--shadow-pop); }
+.bd-play:hover { opacity: 1; }
+.bd-play .i { fill: currentColor; }
+.bd-pick-body { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 10px; min-width: 0; flex: 1; }
+.bd-pick-title { font-weight: 600; font-size: 13px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; }
+.bd-meta { display: flex; flex-wrap: wrap; gap: 4px; min-height: 21px; }
+.bd-alt { color: var(--muted); }
+.bd-why { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); min-width: 0; cursor: help; }
+.bd-score { flex: none; min-width: 28px; height: 20px; display: inline-grid; place-items: center; border-radius: 5px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; font-size: 11.5px; }
+.bd-pick-actions { display: flex; align-items: center; gap: 4px; margin-top: auto; padding-top: 4px; }
+
+/* ---------- Filtres ---------- */
+.bd-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.bd-search { flex: 1 1 220px; min-width: 180px; }
+.bd-range { display: flex; align-items: center; gap: 4px; }
+.bd-range .input { width: 82px; }
+.bd-key { width: 200px; }
+.bd-filters .select { width: auto; }
+.bd-tag { width: 120px; }
+.bd-filters-2 { margin-bottom: 12px; }
+
+/* ---------- Table ---------- */
+.bd-split { grid-template-columns: minmax(0, 1fr) 320px; }
+.bd-table-wrap { max-height: calc(100vh - 230px); overflow: auto; }
+.bd-table td { padding: 5px 10px; height: 36px; }
+.bd-table th { padding: 7px 10px; z-index: 1; }
+.bd-table tbody tr { cursor: default; }
+.bd-table tbody tr.sel td { background: var(--accent-soft); }
+.bd-table tbody tr.sel td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+.bd-table tbody tr.out td { color: var(--faint); }
+.bd-c-play { width: 34px; }
+.bd-title { max-width: 360px; }
+.bd-title b { font-weight: 550; }
+.bd-title small { color: var(--muted); font-size: 11.5px; }
+.bd-rowbtn { width: 26px; height: 26px; }
+.bd-rowbtn.playing { color: var(--accent); }
+.bd-stars { display: inline-flex; gap: 1px; color: var(--border-strong); }
+.bd-stars button { border: 0; background: none; padding: 0; cursor: pointer; color: inherit; line-height: 0; }
+.bd-stars button.on { color: var(--accent); }
+.bd-stars button.on .i { fill: currentColor; }
+.icon-btn.on .i { fill: currentColor; }
+.bd-keys { display: flex; flex-wrap: wrap; gap: 14px; padding: 10px 14px; border-top: 1px solid var(--border); }
+.bd-low { color: var(--faint); }
+
+/* ---------- Détail ---------- */
+.bd-detail { position: sticky; top: 80px; display: flex; flex-direction: column; gap: 12px; }
+.bd-detail h3 { font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
+.bd-detail .kv { grid-template-columns: 92px 1fr; font-size: 12.5px; }
+.bd-detail-wave { width: 100%; height: 56px; display: block; cursor: pointer; border-radius: 6px; background: var(--surface-2); }
+.bd-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.bd-chips .chip { height: 24px; padding: 0 9px; font-size: 12px; }
+.bd-conf { display: inline-block; width: 40px; height: 4px; border-radius: 9px; background: var(--surface-3); vertical-align: middle; margin-left: 6px; overflow: hidden; }
+.bd-conf > i { display: block; height: 100%; background: var(--accent); }
+
+/* ---------- Lecteur ---------- */
+.bd-player { position: sticky; bottom: 12px; z-index: 6; margin-top: 16px; display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow-pop); }
+.bd-player-btn { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--text); color: var(--bg); cursor: pointer; }
+.bd-player-btn .i { fill: currentColor; }
+.bd-player-info { display: flex; flex-direction: column; width: 220px; min-width: 0; flex: none; }
+.bd-p-time { flex: none; width: 36px; text-align: center; }
+.bd-wave { flex: 1; min-width: 80px; height: 44px; cursor: pointer; display: block; }
+@media (max-width: 860px) { .bd-player-info { width: 120px; } .bd-split { grid-template-columns: 1fr; } }
+
+.bd-cmd { padding: 6px 9px; font-size: 12.5px; }
+.bd-drop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(3px); pointer-events: none; }
+.bd-drop > div { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 36px 48px; border: 2px dashed var(--accent); border-radius: 14px; background: var(--surface); }
+.bd-drop .i { color: var(--accent); }

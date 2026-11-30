@@ -1,0 +1,59 @@
+<article class="paper{% if v.draft %} is-draft{% endif %}" aria-label="Aperçu du document">
+  {% if v.draft %}<div class="paper-watermark" aria-hidden="true">BROUILLON</div>{% endif %}
+  <header class="paper-head">
+    <div class="paper-issuer">
+      {% if v.logo_path %}<img class="paper-logo" src="/api/factures/archive-logo/{{ v.logo_path.split('/')[-1] }}" alt="">{% endif %}
+      <div class="paper-headline">{{ v.headline }}</div>
+      {% for ln in v.issuer_lines %}<div>{{ ln }}</div>{% endfor %}
+      {% if v.issuer_contact %}<div class="paper-small">{{ v.issuer_contact | join('  ·  ') }}</div>{% endif %}
+      {% if v.issuer_ids %}<div class="paper-small">{{ v.issuer_ids | join('  ·  ') }}</div>{% endif %}
+    </div>
+    <div class="paper-title">
+      <i class="paper-accent"></i>
+      <div class="paper-type{% if v.title|length > 10 %} long{% endif %}">{{ v.title | upper }}</div>
+      <div class="paper-number">{{ v.number }}</div>
+      <dl class="paper-meta">{% for k, val in v.meta %}<dt>{{ k }}</dt><dd>{{ val }}</dd>{% endfor %}</dl>
+    </div>
+  </header>
+  <section class="paper-parties">
+    <div>
+      <div class="paper-label">{{ v.client_label }}</div>
+      {% for ln in v.client_lines %}<div{% if loop.first %} class="paper-strong"{% endif %}>{{ ln }}</div>{% endfor %}
+      {% if v.client_ids %}<div class="paper-small">{{ v.client_ids | join('  ·  ') }}</div>{% endif %}
+    </div>
+    <div>
+      {% if v.delivery_lines %}
+      <div class="paper-label">Adresse de livraison</div>
+      {% for ln in v.delivery_lines %}<div{% if loop.first %} class="paper-strong"{% endif %}>{{ ln }}</div>{% endfor %}
+      {% endif %}
+    </div>
+  </section>
+  {% if v.subject %}<section class="paper-subject"><div class="paper-label">Objet</div><div class="paper-strong">{{ v.subject }}</div></section>{% endif %}
+  <table class="paper-lines">
+    <thead><tr><th>Désignation</th><th class="r">Qté</th><th class="r">PU HT</th>{% if v.show_discount %}<th class="r">Remise</th>{% endif %}{% if v.show_vat %}<th class="r">TVA</th>{% endif %}<th class="r">Total HT</th></tr></thead>
+    <tbody>
+    {% for ln in v.lines %}
+      <tr><td><div class="paper-strong">{{ ln.label }}</div>{% if ln.description %}<div class="paper-desc">{{ ln.description }}</div>{% endif %}</td>
+        <td class="r">{{ ln.qty }}</td><td class="r">{{ ln.pu }}</td>{% if v.show_discount %}<td class="r">{{ ln.discount }}</td>{% endif %}{% if v.show_vat %}<td class="r">{{ ln.vat }}</td>{% endif %}<td class="r ink">{{ ln.total }}</td></tr>
+    {% else %}
+      <tr><td colspan="6" class="paper-desc">Aucune ligne</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <section class="paper-bottom">
+    <div>
+      {% if v.payment %}
+      <div class="paper-label">Règlement</div>
+      <dl class="paper-pay">{% for k, val in v.payment %}<dt>{{ k }}</dt><dd>{{ val }}</dd>{% endfor %}</dl>
+      {% endif %}
+      {% if v.acceptance %}<div class="paper-sign">Bon pour accord — date et signature du client</div>{% endif %}
+    </div>
+    <dl class="paper-totals">
+      {% for k, val in v.total_rows %}<dt>{{ k }}</dt><dd>{{ val }}</dd>{% endfor %}
+      <dt class="grand">{{ v.grand[0] }}</dt><dd class="grand">{{ v.grand[1] }}</dd>
+    </dl>
+  </section>
+  {% if v.notes %}<section class="paper-notes"><div class="paper-label">Notes</div><div class="pre">{{ v.notes }}</div></section>{% endif %}
+  {% if v.mentions %}<section class="paper-mentions"><div class="paper-label">Mentions légales</div>{% for m in v.mentions %}<p>{{ m }}</p>{% endfor %}</section>{% endif %}
+  <footer class="paper-foot"><span>{{ v.footer }}</span><span>{{ v.number }}</span></footer>
+</article>

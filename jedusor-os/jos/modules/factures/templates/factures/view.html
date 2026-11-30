@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/factures/factures.css">{% endblock %}
+{% block crumbs %}<div class="crumb"><a href="/factures">Factures</a> / {{ doc.type_label }}</div>{% endblock %}
+{% block heading %}{{ doc.type_label }} {{ doc.number }} <span class="badge {{ doc.status_tone }}" style="vertical-align:3px">{{ doc.status_label }}</span>{% endblock %}
+{% block actions %}
+<a class="btn" href="/factures/doc/{{ doc.id }}/pdf">{{ icon('download', 16) }} PDF{% if doc.type != 'devis' %} (Factur-X){% endif %}</a>
+{% if doc.type != 'devis' %}<a class="btn ghost" href="/factures/doc/{{ doc.id }}/xml">XML CII</a>{% endif %}
+<a class="btn primary" href="{{ email.mailto }}" id="btn-mail">{{ icon('send', 16) }} Préparer l'e-mail</a>
+{% endblock %}
+{% block content %}
+{% include "factures/_tabs.html" %}
+<div id="fac" data-page="view"></div>
+<script type="application/json" id="fac-data">{{ data | tojson }}</script>
+<div class="split">
+  <div class="fac-preview">{% include "factures/_paper.html" %}</div>
+  <aside class="stack">
+    <section class="card">
+      <dl class="kv">
+        <dt>Total</dt><dd class="num"><b>{{ (doc.total_ttc_cents / 100) | eur }}</b></dd>
+        {% if doc.type == 'facture' %}
+          <dt>Encaissé</dt><dd class="num">{{ (doc.net_paid_cents / 100) | eur }}</dd>
+          {% if doc.credited_cents %}<dt>Crédité (avoirs)</dt><dd class="num">{{ (doc.credited_cents / 100) | eur }}</dd>{% endif %}
+          <dt>Reste à payer</dt><dd class="num"><b class="{% if doc.status == 'en_retard' %}fac-bad{% endif %}">{{ (doc.remaining_cents / 100) | eur }}</b></dd>
+          <dt>Échéance</dt><dd>{{ doc.due_date | date_fr }}{% if doc.overdue_days %} <span class="badge bad">+{{ doc.overdue_days }} j</span>{% endif %}</dd>
+        {% elif doc.type == 'avoir' %}
+          <dt>Remboursé</dt><dd class="num">{{ (doc.paid_cents / 100) | eur }}</dd>
+        {% else %}
+          <dt>Validité</dt><dd>{{ doc.valid_until | date_fr }}</dd>
+        {% endif %}
+        <dt>Envoyé</dt><dd>{% if doc.sent_at %}{{ doc.sent_at | date_fr }}{% else %}<button class="btn sm" data-act="sent">Marquer comme envoyé</button>{% endif %}</dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <header class="card-head"><h2 class="card-title">{{ icon('send', 16) }} Envoi</h2></header>
+      <p class="small muted" style="margin:0 0 8px">Le lien ouvre ta messagerie avec l'objet et le texte prêts ; joins le PDF à la main.</p>
+      <div class="row"><a class="btn sm" href="{{ email.mailto }}">Préparer l'e-mail</a><button class="btn sm" data-copy="{{ email.body }}">{{ icon('copy', 14) }} Copier le texte</button></div>
+      {% if not email.to %}<p class="small" style="margin:8px 0 0;color:var(--warn)">Pas d'e-mail sur la fiche client.</p>{% endif %}
+    </section>
+
+    {% if doc.type == 'devis' %}
+    <section class="card stack" style="gap:10px">
+      <header class="card-head" style="margin:0"><h2 class="card-title">{{ icon('check', 16) }} Réponse du client</h2></header>
+      {% if not doc.decision %}
+        <div class="row"><button class="btn" data-act="accept">Accepté</button><button class="btn danger" data-act="refuse">Refusé</button></div>
+      {% elif doc.decision == 'accepte' %}
+        {% if not doc.has_final_invoice %}
+        <div class="row"><button class="btn primary" data-open="invoice-dialog">{{ icon('invoice', 15) }} Facturer</button><button class="btn ghost sm" data-act="undecide">Annuler la réponse</button></div>
+        {% endif %}
+      {% else %}
+        <div class="row"><span class="badge bad">Refusé</span><button class="btn ghost sm" data-act="undecide">Annuler la réponse</button></div>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if doc.type in ('facture', 'avoir') %}
+    <section class="card">
+      <header class="card-head"><h2 class="card-title">{{ icon('euro', 16) }} {{ 'Paiements' if doc.type == 'facture' else 'Remboursements' }}</h2><span class="spacer"></span>
+        {% if doc.remaining_cents > 0 %}<button class="btn sm primary" data-open="payment-dialog">{{ icon('plus', 14) }} Enregistrer</button>{% endif %}</header>
+      {% if doc.payments %}
+      <table class="table"><tbody>
+      {% for p in doc.payments %}
+        <tr><td>{{ p.paid_on | date_fr }}<div class="muted small">{{ methods[p.method] }}{% if p.reference %} · {{ p.reference }}{% endif %}</div></td>
+          <td class="num">{{ (p.amount_cents / 100) | eur }}</td>
+          <td class="actions"><button class="icon-btn" data-del-payment="{{ p.id }}" title="Supprimer">{{ icon('trash', 14) }}</button></td></tr>
+      {% endfor %}
+      </tbody></table>
+      {% else %}<p class="muted small" style="margin:0">Aucun {{ 'paiement' if doc.type == 'facture' else 'remboursement' }} enregistré.</p>{% endif %}
+    </section>
+    {% endif %}
+
+    {% if reminders and doc.status in ('en_retard', 'partielle', 'envoyee', 'emise') %}
+    <section class="card">
+      <header class="card-head"><h2 class="card-title">{{ icon('alert', 16) }} Relances</h2></header>
+      <div class="stack" style="gap:8px">
+      {% for r in reminders %}
+        <div class="fac-reminder{% if r.recommended %} on{% endif %}">
+          <div class="row between"><b class="small">{{ r.label }}</b>{% if r.recommended %}<span class="badge accent">Conseillée</span>{% endif %}</div>
+          {% if r.note %}<p class="small muted" style="margin:4px 0">{{ r.note }}</p>{% endif %}
+          <div class="row" style="margin-top:6px"><a class="btn sm" href="{{ r.mailto }}">E-mail</a><button class="btn sm ghost" data-copy="{{ r.body }}">{{ icon('copy', 13) }} Copier</button></div>
+        </div>
+      {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="card stack" style="gap:8px">
+      {% if doc.source_number %}<a class="btn ghost sm" href="/factures/doc/{{ doc.source_id }}">{{ icon('link', 14) }} {{ 'Facture' if doc.type == 'avoir' else 'Devis' }} {{ doc.source_number }}</a>{% endif %}
+      {% for c in doc.children %}<a class="btn ghost sm" href="/factures/doc/{{ c.id }}">{{ icon('link', 14) }} {{ c.type_label }} {{ c.display_number }} · {{ c.status_label }}</a>{% endfor %}
+      {% if doc.type == 'facture' and doc.credited_cents < doc.total_ttc_cents %}<button class="btn" data-act="credit">{{ icon('refresh', 15) }} Créer un avoir</button>{% endif %}
+      {% if doc.type != 'avoir' %}<button class="btn ghost" data-act="duplicate">{{ icon('copy', 15) }} Dupliquer en brouillon</button>{% endif %}
+    </section>
+  </aside>
+</div>
+
+<dialog class="modal" id="payment-dialog">
+  <form id="payment-form" onsubmit="return false">
+  <div class="modal-head"><h2>{{ 'Enregistrer un paiement' if doc.type == 'facture' else 'Enregistrer un remboursement' }}</h2><button class="icon-btn" type="button" data-close>{{ icon('x') }}</button></div>
+  <div class="modal-body form-grid">
+    <label class="field"><span>Date d'encaissement</span><input class="input" type="date" name="paid_on" required></label>
+    <label class="field"><span>Montant (€)</span><input class="input" name="amount" inputmode="decimal" value="{{ remaining.replace('.', ',') }}" required></label>
+    <label class="field"><span>Moyen</span><select class="select" name="method">{% for k, l in methods.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></label>
+    <label class="field"><span>Référence</span><input class="input" name="reference" placeholder="N° de virement, chèque…"></label>
+  </div>
+  <div class="modal-foot"><button class="btn" type="button" data-close>Annuler</button><button class="btn primary" type="submit">Enregistrer</button></div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="invoice-dialog">
+  <form id="invoice-form" onsubmit="return false">
+  <div class="modal-head"><h2>Facturer le devis {{ doc.number }}</h2><button class="icon-btn" type="button" data-close>{{ icon('x') }}</button></div>
+  <div class="modal-body stack">
+    {% set deposits = doc.children | selectattr('kind', 'equalto', 'acompte') | selectattr('number') | list %}
+    <label class="check"><input type="radio" name="mode" value="total" checked> {% if deposits %}Facture de solde (lignes du devis moins {{ deposits | length }} acompte(s)){% else %}Facture complète (copie des lignes){% endif %}</label>
+    <label class="check"><input type="radio" name="mode" value="acompte"> Facture d'acompte de <input class="input sm" name="pct" value="30" style="width:64px;display:inline-block"> %</label>
+    <p class="small muted" style="margin:0">Un brouillon est créé : vérifie-le puis valide-le.</p>
+  </div>
+  <div class="modal-foot"><button class="btn" type="button" data-close>Annuler</button><button class="btn primary" type="submit">Créer le brouillon</button></div>
+  </form>
+</dialog>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/factures/factures.js"></script>{% endblock %}

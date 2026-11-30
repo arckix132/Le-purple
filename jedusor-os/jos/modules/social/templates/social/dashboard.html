@@ -1,0 +1,141 @@
+{% extends "social/_base.html" %}
+{% from "social/_macros.html" import acc, delta, pct, tip, sync_button %}
+{% block title %}Réseaux{% endblock %}
+{% block heading %}Réseaux{% endblock %}
+{% block actions %}
+  {% if all_accounts %}
+  <button class="btn" data-sync-all>{{ icon('refresh', 15) }} Actualiser</button>
+  <button class="btn" data-open="entry-modal">{{ icon('pen', 15) }} Saisie rapide</button>
+  <button class="btn" data-open="import-modal">{{ icon('upload', 15) }} Importer un CSV</button>
+  {% endif %}
+  <button class="btn primary" data-open="account-modal" data-new-account>{{ icon('plus', 16) }} Ajouter un compte</button>
+{% endblock %}
+{% block page %}
+{% if not all_accounts %}
+  {% include "social/_onboard.html" %}
+{% else %}
+  {% set k = d.kpis %}
+  {% if d.has_demo %}
+  <div class="callout" style="margin-bottom:14px">{{ icon('sparkle', 16) }}<div style="flex:1">Des <b>données de démo</b> sont affichées (comptes marqués « Démo »). Elles n'ont rien de réel.</div>
+    <button class="btn sm danger" data-demo-clear>Supprimer les données de démo</button></div>
+  {% endif %}
+  <div class="soc-toolbar">
+    <div class="seg" role="group" aria-label="Période">
+      {% for key, label in periods %}<button type="button" class="{{ 'on' if d.period == key }}" data-period="{{ key }}">{{ label }}</button>{% endfor %}
+    </div>
+    <select class="select sm" data-account-filter aria-label="Compte">
+      <option value="">Tous les comptes</option>
+      {% for a in all_accounts %}<option value="{{ a.id }}" {{ 'selected' if d.account_id == a.id }}>{{ a.display }} — {{ a.platform_name }}</option>{% endfor %}
+    </select>
+    <span class="spacer"></span>
+    <span class="small muted">Du {{ d.start | date_fr(false) }} au {{ d.end | date_fr }}</span>
+  </div>
+
+  {% if not d.has_data %}
+  <div class="card" style="margin-bottom:16px">
+    <div class="steps">
+      <div class="step done"><span class="step-n">{{ icon('check', 14) }}</span><h3>Compte ajouté</h3><p>{{ all_accounts | length }} compte{{ 's' if all_accounts|length > 1 }} suivi{{ 's' if all_accounts|length > 1 }}.</p></div>
+      <div class="step on"><span class="step-n">2</span><h3>Récupérer les chiffres</h3><p>Actualise les comptes branchés à une API, importe un export CSV ou saisis les chiffres du jour.</p>
+        <div class="row"><button class="btn sm primary" data-open="import-modal">Importer un CSV</button><button class="btn sm" data-open="entry-modal">Saisie rapide</button></div></div>
+      <div class="step"><span class="step-n">3</span><h3>Voir les stats</h3><p>Le tableau de bord se remplit dès le premier relevé ; les courbes et tendances apparaissent avec l'historique.</p></div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="soc-kpis">
+    <div class="stat">
+      <div class="stat-label">Audience totale</div>
+      <div class="stat-value">{{ k.audience | num }}</div>
+      <div class="stat-delta">{{ delta(k.d7) }} <span class="muted">en 7 j</span>{% if k.d7 and k.d7.pct is not none %} <span class="muted">({{ f.pct(k.d7.pct, signed=true) }})</span>{% endif %}</div>
+      <div class="stat-delta">{{ delta(k.d30) }} <span class="muted">en 30 j</span>{% if k.d30 and k.d30.pct is not none %} <span class="muted">({{ f.pct(k.d30.pct, signed=true) }})</span>{% endif %}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Vues · {{ d.ndays }} j {{ tip(views_help) }}</div>
+      <div class="stat-value">{{ k.views | compact }}</div>
+      {% if k.views_delta is not none %}<div class="stat-delta {{ 'up' if k.views_delta >= 0 else 'down' }}">{{ f.pct(k.views_delta, signed=true) }} <span class="muted">vs période précédente</span></div>{% endif %}
+    </div>
+    <div class="stat">
+      <div class="stat-label">Engagement moyen {{ tip(engagement_help) }}</div>
+      <div class="stat-value">{{ pct(k.engagement) }}</div>
+      {% if k.engagement_delta is not none %}<div class="stat-delta {{ 'up' if k.engagement_delta >= 0 else 'down' }}">{{ ('%+.1f' | format(k.engagement_delta * 100)).replace('.', ',') }} pt <span class="muted">vs période précédente</span></div>{% endif %}
+    </div>
+    <div class="stat">
+      <div class="stat-label">Posts publiés · {{ d.ndays }} j</div>
+      <div class="stat-value">{{ k.posts }}</div>
+      <div class="stat-foot">{{ f.num(k.posts_per_week, 1) }} par semaine · {{ k.posts_prev }} sur la période précédente</div>
+    </div>
+    <div class="stat kpi-best">
+      <div class="stat-label">{{ icon('star', 13) }} Meilleur post du mois</div>
+      {% if k.best %}
+        <div class="best-caption">{{ k.best.caption or 'Post sans légende' }}</div>
+        <div class="best-meta"><span class="swatch" style="--c: {{ k.best.swatch }}"></span>{{ k.best.account }} · {{ k.best.kind_label }} · {{ k.best.published_at | date_fr(false) }}</div>
+        <div class="best-meta"><span><b>{{ k.best.views | compact if k.best.views else '—' }}</b> vues</span><span><b>{{ pct(k.best.engagement) }}</b> engagement</span>
+          {% if k.best.url %}<a class="link" href="{{ k.best.url }}" target="_blank" rel="noopener">Voir le post</a>{% endif %}</div>
+      {% else %}<div class="stat-foot">Aucun post publié ces 30 derniers jours.</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="grid grid-2" style="margin-bottom:16px">
+    <section class="card"><header class="card-head"><h2 class="card-title">{{ icon('users', 15) }} Abonnés {{ 'par plateforme' if not d.account_id }}</h2></header>
+      <div id="chart-followers"></div></section>
+    <section class="card"><header class="card-head"><h2 class="card-title">{{ icon('chart', 15) }} Vues par {{ {'day': 'jour', 'week': 'semaine', 'month': 'mois'}[d.charts.views.by] }}</h2>{{ tip(views_help) }}</header>
+      <div id="chart-views"></div></section>
+  </div>
+
+  <section class="card flush" style="margin-bottom:16px">
+    <header class="card-head"><h2 class="card-title">Comptes</h2><span class="spacer"></span><a class="btn sm ghost" href="/social/comptes">Gérer</a></header>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th data-sort="text">Compte</th><th class="num" data-sort="num">Abonnés</th><th class="num" data-sort="num">7 j</th><th class="num" data-sort="num">30 j</th><th>30 derniers jours</th>
+        <th class="num" data-sort="num">Vues</th><th class="num" data-sort="num">Engagement</th><th class="num" data-sort="num">Posts</th><th>Source</th><th class="actions"></th></tr></thead>
+      <tbody>
+      {% for r in d.rows %}
+        <tr>
+          <td data-value="{{ r.display }}"><a href="/social/comptes/{{ r.id }}">{{ acc(r) }}</a></td>
+          <td class="num">{{ r.followers | num if r.followers is not none else '—' }}</td>
+          <td class="num" data-value="{{ r.d7.abs if r.d7 else 0 }}">{{ delta(r.d7) }}</td>
+          <td class="num" data-value="{{ r.d30.abs if r.d30 else 0 }}">{{ delta(r.d30) }}</td>
+          <td class="spark-cell"><div data-spark="{{ r.id }}"></div></td>
+          <td class="num" data-value="{{ r.views }}">{{ r.views | compact if r.views else '—' }}</td>
+          <td class="num" data-value="{{ r.engagement or 0 }}">{{ pct(r.engagement) }}</td>
+          <td class="num">{{ r.posts_period }}</td>
+          <td><span class="badge {{ r.status_tone }}" {% if r.last_error %}title="{{ r.last_error }}"{% endif %}>{{ r.status }}</span>
+            {% if r.days_since_data is not none and r.days_since_data > 3 and not r.is_demo %}<span class="badge warn" title="Dernier relevé">{{ r.days_since_data }} j</span>{% endif %}</td>
+          <td class="actions">{{ sync_button(r) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  <div class="split" style="grid-template-columns:minmax(0,1fr) 380px">
+    <section class="card flush">
+      <header class="card-head"><h2 class="card-title">{{ icon('star', 15) }} Top posts</h2><span class="spacer"></span>
+        <div class="seg" role="group" aria-label="Tri"><button type="button" class="on" data-top-sort="views">Vues</button><button type="button" data-top-sort="engagement">Engagement</button><button type="button" data-top-sort="shares">Partages</button></div></header>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Post</th><th class="num">Vues</th><th class="num">Likes</th><th class="num">Comm.</th><th class="num">Partages</th><th class="num">Enreg.</th><th class="num">Engagement</th></tr></thead>
+        <tbody id="top-posts">
+        {% for p in d.top_posts[:10] %}
+          <tr><td><div class="post-cell"><div><div class="cap">{% if p.url %}<a href="{{ p.url }}" target="_blank" rel="noopener">{{ p.caption or 'Post sans légende' }}</a>{% else %}{{ p.caption or 'Post sans légende' }}{% endif %}</div>
+            <div class="meta"><span class="swatch" style="--c: {{ p.swatch }}"></span>{{ p.account }} · {{ p.kind_label }} · {{ p.published_at | date_fr(false) }}</div></div></div></td>
+            <td class="num">{{ p.views | compact if p.views is not none else '—' }}</td><td class="num">{{ p.likes | compact if p.likes is not none else '—' }}</td>
+            <td class="num">{{ p.comments | compact if p.comments is not none else '—' }}</td><td class="num">{{ p.shares | compact if p.shares is not none else '—' }}</td>
+            <td class="num">{{ p.saves | compact if p.saves is not none else '—' }}</td><td class="num">{{ pct(p.engagement) }}</td></tr>
+        {% else %}
+          <tr><td colspan="7"><div class="empty small" style="padding:24px">Aucun post publié sur la période.</div></td></tr>
+        {% endfor %}
+        </tbody></table></div>
+    </section>
+    <section class="card">
+      <header class="card-head"><h2 class="card-title">{{ icon('sparkle', 15) }} Constats</h2><span class="spacer"></span><span class="small muted">{{ [d.ndays, 90] | max }} derniers jours</span></header>
+      {% if d.insights %}
+      <ul class="insights">{% for i in d.insights %}<li class="{{ i.tone }}"><div><b>{{ i.title }}</b>{% if i.url %}<a href="{{ i.url }}" target="_blank" rel="noopener">{{ i.text }}</a>{% else %}{{ i.text }}{% endif %}</div></li>{% endfor %}</ul>
+      {% else %}<p class="muted small">Pas encore assez d'historique : il faut au moins 6 posts avec des vues et une semaine de relevés pour dégager des tendances.</p>{% endif %}
+    </section>
+  </div>
+{% endif %}
+{% include "social/_modals.html" %}
+<script type="application/json" id="social-data">{{ payload | tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="/static/charts.js"></script>
+<script type="module" src="/static/social/dashboard.js"></script>
+{% endblock %}
